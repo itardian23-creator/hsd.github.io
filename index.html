@@ -2680,5 +2680,64 @@ const _trParse=trParse;trParse=async function(f){const wb=new ExcelJS.Workbook()
  for(let r=6;r<=ws.rowCount;r++){const rw=ws.getRow(r),nama=trCv(rw.getCell(2).value);if(!nama||/total|jumlah|rata/i.test(nama))continue;let s=0,h=0;for(let c=c0;c<c0+4;c++){const x=trCv(rw.getCell(c).value);if(x==='')continue;s++;if(+x>0)h++}
   if(!s)continue;const jam=trCv(rw.getCell(c0+5).value);out.push({id:Date.now()*1000+out.length,nama,unit:'',ikut:h>=s?1:0,nilai:null,tgl:'',ket:(jam!==''?'Jam training: '+jam+' · ':'')+h+'/'+s+' sesi',materi:mt.join('; '),sheet:ws.name})}return out};
 
+/* ===== FB-07 Cleaning Kitchen (Sodexo): harian / mingguan / bulanan, foto before-after, susulan wajib keterangan ===== */
+const CKSTART='2026-12-01',CKLATE=false; /* CKLATE=true -> pekerjaan susulan ikut dihitung tepat waktu */
+const CKD=['Cleaning Portioning Room','Cleaning Pot Washing','Cleaning Dishwashing','Cleaning Rice Cooking','Cleaning Butcher Room','Penyiraman Air Panas'];
+const CKW=[[['Deep Cleaning All Kitchen Area',''],['Cleaning Ruang Gas','Midle'],['Cleaning Grease Trap Kantin','Night'],['Brushing Area','Night']],
+[['Soaking Alat Masak','Midle'],['Cleaning Ducting Hood 1 & 2','Midle & Night'],['Cleaning All Pembuangan Air','Night']],
+[['Deep Cleaning Walk In Chiller','Midle'],['Cleaning Keranjang & Pallet','Midle'],['Cleaning Grease Trap','Midle'],['Brushing Area','Night']],
+[['Deep Cleaning Freezer (Fish/Chicken/Perishable)','Midle'],['Deep Cleaning Tempat Sampah','Midle'],['Cleaning Stove Pastry','Night']],
+[['Deep Cleaning Kitchen',''],['Cleaning Grease Trap','Midle'],['Brushing Area','Night']],
+[['Soaking Alat Masak','Midle'],['Cleaning Ducting Hood 3 & Pastry','Midle & Night'],['Deep Cleaning Dishwashing','Night']],
+[['Cleaning Keranjang & Pallet','Midle'],['Cleaning Grease Trap','Midle'],['Deep Cleaning Potwashing','Night']]];
+const CKM=[[12,1,'Pastry'],[12,2,'Receiving Area'],[1,1,'Butcher Room'],[1,2,'Hood 2 & 3'],[2,1,'Hood 1'],[2,2,'Sonde Room']];
+const CKH=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+{const n6=(PAGES.find(p=>p[0]=='fb6')||[0,'6 \u00b7 Pasien Baru'])[1].replace('6','7').replace('Pasien Baru','Cleaning Kitchen');
+ const ins=(a,k)=>{const i=a.findIndex(p=>p[0]=='fb6');a.splice(i<0?a.length:i+1,0,[k,n6])};ins(PAGES,'fb7');ins(MENUS,'fb7');
+ const g=GRP.find(x=>x[0]=='Sodexo')[1];g.splice(g.indexOf('fb6')+1,0,'fb7')}
+VK.push(['FB-07','Cleaning Kitchen (Harian, Mingguan, Bulanan)','Sodexo','p',1,10,'Pekerjaan cleaning kitchen tepat waktu dengan foto before & after / total jadwal (susulan wajib keterangan)']);
+const ckGet=(dt,id)=>((S.ck||{})[dt]||{})[id]||{};
+const ckRec=(dt,id)=>{S.ck=S.ck||{};S.ck[dt]=S.ck[dt]||{};return S.ck[dt][id]=S.ck[dt][id]||{}};
+function ckOcc(dt){const o=[],d=new Date(dt+'T00:00:00'),w=d.getDay(),mo=d.getMonth()+1,day=d.getDate();
+ CKD.forEach((n,i)=>o.push({id:'d'+i,f:'Harian',n,end:dt}));
+ CKW[w].forEach((x,i)=>o.push({id:'w'+w+'_'+i,f:'Mingguan',n:x[0],sh:x[1],end:dt}));
+ CKM.forEach(([m,wk,n],i)=>{if(m==mo&&(wk-1)*7+1==day)o.push({id:'m'+i,f:'Bulanan',n:'Cleaning '+n,end:dt.slice(0,8)+pd(Math.min(dim(dt.slice(0,7)),wk*7))})});return o}
+function ckSt(dt,o){const r=ckGet(dt,o.id);if(r.done)return String(r.ts).slice(0,10)<=o.end?'ok':'late';return o.end<TODAY?'miss':'open'}
+function ckCalc(m){let n=0,d=0;for(let i=1;i<=dim(m);i++){const dt=m+'-'+pd(i);if(dt<CKSTART||dt>TODAY)continue;ckOcc(dt).forEach(o=>{const s=ckSt(dt,o);if(s=='open')return;d++;if(s=='ok'||(CKLATE&&s=='late'))n++})}return{n,d}}
+const _ckAuto=auto;auto=function(c,m){if(c=='FB-07'){const x=ckCalc(m||M);return x.d?{v:x.n/x.d,s:Math.min(100,x.n/x.d*100),n:x.n,d:x.d}:null}return _ckAuto(c,m)};
+const _ckDay=dayVal;dayVal=function(pg,dt){if(pg=='fb7'){if(dt<CKSTART||dt>TODAY)return null;const L=ckOcc(dt);return{n:L.filter(o=>{const s=ckSt(dt,o);return s=='ok'||(CKLATE&&s=='late')}).length,d:L.length}}return _ckDay(pg,dt)};
+const ckItem=(dt,o)=>{const r=ckGet(dt,o.id),st=ckSt(dt,o),lb={ok:['Tepat waktu','ok'],late:['Susulan','warn'],miss:['Terlewat','bad'],open:['Belum','']}[st],k=dt+'|'+o.id,late=!r.done&&TODAY>o.end,
+ ph=s=>r[s]?`<a href="https://drive.google.com/file/d/${r[s]}/view" target="_blank">Lihat foto ${s=='b'?'before':'after'} \u2713</a>`:'<span class="sub">belum ada</span>';
+ return`<div class="card" style="margin-top:10px"><div class="row"><b>${esc(o.n)}</b><span class="pill ${lb[1]}">${lb[0]}</span></div><div class="sub">${o.f}${o.sh?' \u00b7 Shift '+esc(o.sh):''}${o.f=='Bulanan'?' \u00b7 batas '+o.end.slice(8)+'/'+o.end.slice(5,7):''}</div>
+<div class="f" style="margin-top:8px">${['b','a'].map(s=>`<div><div class="sub">Foto ${s=='b'?'BEFORE':'AFTER'}</div>${ph(s)}${r.done?'':`<label class="btn sm" style="cursor:pointer;display:inline-block;margin-left:6px">${r[s]?'Ganti':'Ambil foto'}<input type="file" accept="image/*" data-ckp="${k}|${s}" hidden></label>`}</div>`).join('')}</div>
+${r.done?`<div class="sub" style="margin-top:8px">Selesai ${esc(r.ts)} oleh ${esc(r.by||'-')}${r.ket?' \u00b7 Ket: '+esc(r.ket):''}</div>`:`${late?`<label class="sub" style="display:block;margin-top:8px">Keterangan keterlambatan / kenapa terlewat (wajib)<textarea data-ckk="${k}" rows="2" style="width:100%">${esc(r.ket||'')}</textarea></label>`:''}<button class="btn acc" style="margin-top:8px" data-ckdone="${k}">Tandai selesai</button>`}</div>`};
+V.fb7=()=>{if(D.slice(0,7)!=M)D=M==TODAY.slice(0,7)?TODAY:M+'-01';const k=VK.find(z=>z[0]=='FB-07'),x=vv(k),st=vst(k,x),c=ckCalc(M),oc=D<CKSTART?[]:ckOcc(D),
+ miss=[];for(let i=1;i<=dim(M);i++){const dt=M+'-'+pd(i);if(dt<CKSTART||dt>=TODAY)continue;ckOcc(dt).forEach(o=>{if(ckSt(dt,o)=='miss')miss.push([dt,o])})}
+ const grp=f=>{const l=oc.filter(o=>o.f==f);return l.length?`<h2 style="margin:14px 0 4px">${f}</h2>${l.map(o=>ckItem(D,o)).join('')}`:''};
+ return`<div class="row"><div><p class="eyebrow">${k[0]} \u00b7 ${VP.Sodexo[1]}</p><h1>Cleaning Kitchen</h1></div>${mbar()}</div>
+<div class="card adm-only"><div class="sub">${k[0]} \u00b7 Target ${vtg(k)} \u00b7 Bobot SLA ${k[5]}%</div><div class="big ${st[1]}">${pv(k)(x)}</div><div class="sub">Tepat waktu ${c.n} dari ${c.d} jadwal. Foto before & after wajib; pekerjaan susulan wajib keterangan dan tidak dihitung tepat waktu.</div></div>
+<div class="card"><div class="row"><h2>Tugas ${dFull(D)}</h2><label class="f" style="margin:0"><input type="date" data-ckd="1" value="${D}"></label></div>${D<CKSTART?'<p class="sub">Jadwal mulai '+CKSTART.split('-').reverse().join('/')+'.</p>':D>TODAY?'<p class="sub">Tanggal ini belum tiba, belum bisa diisi.</p>':''}${grp('Harian')}${grp('Mingguan')}${grp('Bulanan')}</div>
+<div class="card"><h2>Terlewat bulan ini (${miss.length})</h2><p class="sub">Tetap bisa dikerjakan susulan di tanggal aslinya, dengan keterangan.</p>${miss.slice(0,60).map(([dt,o])=>`<div class="row" style="padding:4px 0"><span class="sub">${dt.slice(8)}/${dt.slice(5,7)} \u00b7 ${esc(o.n)}${o.sh?' ('+esc(o.sh)+')':''}</span><button class="btn sm" data-ckgo="${dt}">Buka</button></div>`).join('')||'<p class="sub">Tidak ada yang terlewat.</p>'}</div>
+<div class="card"><div class="row"><h2>Jadwal</h2><button class="btn acc" data-xe="FB-07">Unduh Excel</button></div><details><summary>Lihat jadwal harian, mingguan, bulanan</summary><p class="sub"><b>Harian:</b> ${CKD.map(esc).join(', ')}</p>${CKW.map((l,i)=>`<p class="sub"><b>${CKH[i]}:</b> ${l.map(z=>esc(z[0])+(z[1]?' ('+z[1]+')':'')).join('; ')}</p>`).join('')}<p class="sub"><b>Bulanan:</b> ${CKM.map(z=>MN[z[0]-1]+' W'+z[1]+' '+esc(z[2])).join('; ')}</p></details></div>`};
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};
+ if(d.ckd){D=t.value||D;M=D.slice(0,7);draw();return}
+ if(d.ckk){const[dt,id]=d.ckk.split('|');ckRec(dt,id).ket=t.value;save();return}
+ if(d.ckp){const f=t.files[0];t.value='';if(!f)return;if(!GAS())return toast('Drive belum tersambung, foto belum bisa diunggah',3500);const[dt,id,s]=d.ckp.split('|');if(dt>TODAY)return toast('Tanggal belum tiba');
+  try{toast('Mengunggah foto...',3000);const u=URL.createObjectURL(f),img=await shrink(u,1280,.72);URL.revokeObjectURL(u);const r=await gas({action:'putPhoto',mime:'image/jpeg',name:'CleaningKitchen_'+dt+'_'+id+'_'+(s=='b'?'before':'after')+'_'+Date.now()+'.jpg',data:img.split(',')[1]});ckRec(dt,id)[s]=r.id;PHC.set(r.id,img);const y=scrollY;draw();scrollTo(0,y);saveW(()=>{});toast('Foto '+(s=='b'?'before':'after')+' tersimpan')}catch(er){toast('Gagal mengunggah foto: '+String(er&&er.message||er).slice(0,70),4000)}}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-ckgo]');if(g){D=g.dataset.ckgo;M=D.slice(0,7);draw();scrollTo(0,0);return}
+ const b=e.target.closest('[data-ckdone]');if(!b)return;const key=b.dataset.ckdone,[dt,id]=key.split('|');if(dt>TODAY)return toast('Tanggal belum tiba');
+ const o=ckOcc(dt).find(z=>z.id==id),r=ckRec(dt,id),ta=document.querySelector('[data-ckk="'+key+'"]');if(ta)r.ket=ta.value;
+ if(!r.b||!r.a)return toast('Foto before dan after wajib diisi');if(o&&TODAY>o.end&&!String(r.ket||'').trim())return toast('Terlambat: isi keterangan dulu',3500);
+ r.done=1;r.ts=nowS();r.by=authed();const y=scrollY;draw();scrollTo(0,y);saveW(()=>toast('Cleaning tercatat'))});
+async function ckXl(){const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';const ws=wb.addWorksheet('Cleaning Kitchen'),L=id=>id?{text:'Buka foto',hyperlink:'https://drive.google.com/file/d/'+id+'/view'}:'-',SL={ok:'Tepat waktu',late:'Susulan',miss:'Terlewat',open:'Belum'};
+ ws.addRow(['CLEANING KITCHEN SODEXO \u2013 '+MU()]).font={bold:true,size:14};ws.addRow([]);XH(ws,3,['Tanggal jadwal','Frekuensi','Pekerjaan','Shift','Status','Dikerjakan','Oleh','Keterangan','Foto Before','Foto After']);
+ for(let i=1;i<=dim(M);i++){const dt=M+'-'+pd(i);if(dt<CKSTART||dt>TODAY)continue;ckOcc(dt).forEach(o=>{const r=ckGet(dt,o.id);ws.addRow([dt,o.f,o.n,o.sh||'',SL[ckSt(dt,o)],r.ts||'',r.by||'',r.ket||'',L(r.b),L(r.a)]).eachCell(z=>z.border=XBOX)})}
+ [14,12,42,14,13,20,14,36,12,12].forEach((w,i)=>ws.getColumn(i+1).width=w);return['KPI-FB07-Cleaning-Kitchen-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-xe="FB-07"]');if(!b)return;e.stopImmediatePropagation();if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');
+ try{const[fn,buf]=await ckXl();dl(fn,buf);if(GAS())upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}},true);
+
+/* Cleaning Kitchen ikut terunggah ke Google Drive saat "unduh/unggah semua KPI" */
+const _vxCk=vxAll;vxAll=async function(){const a=await _vxCk();let b=[0,0];try{if(Object.keys(S.ck||{}).some(d=>d.startsWith(M))&&window.ExcelJS){const[fn,buf]=await ckXl();b=[(await upDrive(fn,buf,true))===true?1:0,1]}}catch(er){console.error(er);b=[0,1]}return[a[0]+b[0],a[1]+b[1]]};
+
 draw();
 </script></body></html>
