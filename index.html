@@ -2567,6 +2567,37 @@ addEventListener('resize',mgClose);
 const TOVK={top:'Provices',tos:'Sodexo',toc:'CSI'},TOW=10,TOT=0.02,MSW=10,ABW=10; /* TOT = target turnover maks 2%/bulan (usulan) */
 {const i=PAGES.findIndex(p=>p[0]=='sla'),n=[['top','Turnover Provices'],['msn','Mesin'],['tos','Turnover Sodexo'],['abs','Absen Karyawan'],['toc','Turnover CSI']];PAGES.splice(i,0,...n);MENUS.splice(MENUS.findIndex(p=>p[0]=='sla'),0,...n)}
 GRP[0][1].push('top','msn');GRP[1][1].push('tos');GRP[2][1].push('abs','toc');
+/* ===== Pembersihan Kamar (Provices): form seperti Worksheet RA; Lantai/Ward & Nomor Kamar dari data Penyiapan Kamar (KROOMS) ===== */
+{const n=[['pk','5 · Pembersihan Kamar']];PAGES.splice(PAGES.findIndex(p=>p[0]=='ins')+1,0,...n);MENUS.splice(MENUS.findIndex(p=>p[0]=='ins')+1,0,...n);GRP[0][1].splice(GRP[0][1].indexOf('ins')+1,0,'pk')}
+const PKSH=['Pagi (07.00-14.00)','Sore (14.00-21.00)','Malam (21.00-07.00)'],PKST=['VD','VC','OD','OC','TC','UR','SR'];
+const nowHM=()=>{const t=new Date();return pd(t.getHours())+':'+pd(t.getMinutes())};
+const pkShift=()=>{const h=new Date().getHours();return PKSH[h>=7&&h<14?0:h>=14&&h<21?1:2]};
+let PK={d:'',sh:'',ra:'',lt:'',room:'',rx:0,pasien:'',st:'',wm:'',ws:'',sp:'',cat:''};
+const pkDur=()=>PK.wm&&PK.ws?mins(PK.wm,PK.ws):0;
+V.pk=()=>{if(!PK.sh)PK.sh=pkShift();if(!PK.wm)PK.wm=PK.ws=nowHM();
+ const L=((S.pk||{})[M]||[]).slice().sort((a,b)=>String(b.date+(b.wm||'')).localeCompare(a.date+(a.wm||''))),lb=u=>/^Ward \d+$/.test(u)?u.slice(5):u,adm=isAdmin();
+ return`<div class="row"><div><p class="eyebrow">Housekeeping · PT Provices Indonesia</p><h1>Pembersihan Kamar</h1></div>${mbar()}</div>
+<div class="card"><h2>Input kamar baru</h2><p class="sub">Isi setelah kamar selesai dibersihkan. Lantai dan nomor kamar mengikuti daftar di menu Penyiapan Kamar.</p>
+<div class="f"><label>Tanggal<input type="date" data-pk="d" value="${esc(PK.d||TODAY)}"></label><label>Shift *<select data-pk="sh">${PKSH.map(x=>`<option ${x==PK.sh?'selected':''}>${esc(x)}`).join('')}</select></label><label>Nama RA *<input data-pk="ra" size="16" value="${esc(PK.ra)}"></label></div>
+<div style="margin-top:12px"><div class="sub" style="margin-bottom:6px">Lantai / Ward *</div><div class="tgl" style="flex-wrap:wrap">${Object.keys(KROOMS).map(u=>`<button type="button" data-pklt="${esc(u)}" class="${PK.lt==u?'on':''}">${esc(lb(u))}</button>`).join('')}</div></div>
+<div class="f" style="margin-top:12px"><label>Nomor kamar *<select id="pkr"><option value="" disabled ${PK.room||PK.rx?'':'selected'}>${PK.lt?'Pilih kamar…':'Pilih lantai dulu…'}</option>${PK.lt?roomOpts(PK.lt,PK.room,PK.rx):''}</select></label><label id="pkrml" ${PK.rx?'':'hidden'}>Ketik nomor kamar<input id="pkrm" data-pk="room" size="8" value="${esc(PK.rx?PK.room:'')}"></label><label>Nama pasien<input data-pk="pasien" size="16" value="${esc(PK.pasien)}"></label><label>Status kamar<select data-pk="st"><option value="">–</option>${PKST.map(x=>`<option ${x==PK.st?'selected':''}>${x}`).join('')}</select></label></div>
+<div class="f" style="margin-top:12px"><label>Waktu mulai *<input type="time" data-pk="wm" value="${esc(PK.wm)}"></label><label>Waktu selesai *<input type="time" data-pk="ws" value="${esc(PK.ws)}"></label><label>Durasi (menit)<input id="pkdur" readonly disabled value="${pkDur()}" style="width:100px"></label><label>Waktu sampah<input type="time" data-pk="sp" value="${esc(PK.sp)}"></label></div>
+<div class="f" style="margin-top:12px"><label style="flex:1 1 320px">Catatan<input data-pk="cat" value="${esc(PK.cat)}" style="width:100%"></label></div>
+<div style="margin-top:14px"><button class="btn acc" data-pksave="1">Simpan</button></div></div>
+<div class="card"><h2>Pembersihan kamar ${MU()} (${L.length})</h2><div class="tw" style="margin-top:10px"><table><tr><th>Tgl</th><th>Shift</th><th>Lantai</th><th>Kamar</th><th>Pasien</th><th>Status</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Sampah</th><th>Nama RA</th><th>Catatan</th>${adm?'<th></th>':''}</tr>${L.slice(0,300).map(x=>`<tr><td>${esc(x.date.slice(8))}/${esc(x.date.slice(5,7))}</td><td>${esc(String(x.shift||'').split(' ')[0])}</td><td>${esc(/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt)}</td><td>${esc(x.room)}</td><td>${esc(x.pasien||'')}</td><td>${esc(x.st||'')}</td><td>${esc(x.wm||'')}</td><td>${esc(x.ws||'')}</td><td>${esc(x.dur??'')} mnt</td><td>${esc(x.sp||'')}</td><td>${esc(x.ra||'')}</td><td>${esc(x.cat||'')}</td>${adm?`<td><button class="btn sm" data-pkdel="${x.id}|${esc(x.date.slice(0,7))}" style="color:var(--bad)">Hapus</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${adm?13:12}" class="sub">Belum ada data bulan ini.</td></tr>`}</table></div></div>`};
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;if(!k||!(k in PK))return;PK[k]=t.value;if(k=='wm'||k=='ws'){const d=$('#pkdur');if(d)d.value=pkDur()}});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;if(k&&k in PK){PK[k]=t.value;if(k=='wm'||k=='ws'){const d=$('#pkdur');if(d)d.value=pkDur()}return}
+ if(t.id=='pkr'){PK.rx=t.value=='__x'?1:0;PK.room=PK.rx?'':t.value;const l=$('#pkrml');if(l)l.hidden=!PK.rx}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pklt],[data-pksave],[data-pkdel]');if(!t)return;const y=scrollY,rd=()=>{draw();scrollTo(0,y)};
+ if(t.dataset.pklt){PK.lt=t.dataset.pklt;PK.room='';PK.rx=0;rd();return}
+ if(t.dataset.pkdel){const[id,mk]=t.dataset.pkdel.split('|');if(!confirm('Hapus data pembersihan kamar ini?'))return;S.pk=S.pk||{};S.pk[mk]=(S.pk[mk]||[]).filter(x=>String(x.id)!=id);save();rd();toast('Data dihapus');return}
+ const need=[['sh','Shift'],['ra','Nama RA'],['lt','Lantai'],['room','Nomor kamar'],['wm','Waktu mulai'],['ws','Waktu selesai']].find(([k])=>!String(PK[k]||'').trim());
+ if(need)return toast(need[1]+' wajib diisi');
+ const d=PK.d||TODAY,mk=d.slice(0,7),room=String(PK.room).trim(),ra=PK.ra.trim();S.pk=S.pk||{};
+ if((S.pk[mk]||[]).some(x=>x.date==d&&x.room==room&&x.wm==PK.wm&&x.ra==ra))return toast('Data kamar ini sudah tersimpan');
+ (S.pk[mk]=S.pk[mk]||[]).push({id:Date.now(),date:d,shift:PK.sh,ra,lt:PK.lt,room,pasien:PK.pasien.trim(),st:PK.st,wm:PK.wm,ws:PK.ws,dur:pkDur(),sp:PK.sp,cat:PK.cat.trim(),o:authed(),ts:nowS()});
+ Object.assign(PK,{room:'',rx:0,pasien:'',st:'',wm:nowHM(),ws:nowHM(),sp:'',cat:''});M=mk;rd();saveW(()=>toast('Tersimpan · kamar '+room))});
+
 const toD=v=>((S.tov||{})[v])||null; /* data turnover satu tahun (sesuai Excel): resign + total man power */
 const toDt=s=>{s=String(s||'').trim();let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[0];m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(s);return m?(m[3].length==2?'20'+m[3]:m[3])+'-'+pd(+m[2])+'-'+pd(+m[1]):''};
 function toCalc(d,m){m=m||M;const l=d.rows.filter(x=>x.tout&&x.tout.slice(0,7)==m),mp=d.mp||0;return{k:l.length,list:l,mp,r:mp?l.length/mp:null,jn:d.rows.filter(x=>x.rtin&&x.rtin.slice(0,7)==m).length}}
