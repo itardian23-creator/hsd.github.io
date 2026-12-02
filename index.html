@@ -1464,7 +1464,7 @@ function tlTrack(){return`<div class="card" id="tltrack"><div class="row"><h2>Pe
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tlv],[data-tld]');if(!t)return;if(t.dataset.tlv){tlVw=t.dataset.tlv;draw();return}if(t.dataset.tld){tlDay=t.dataset.tld;tlVw='d';draw();const x=document.getElementById('tltrack');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})}});
 document.addEventListener('click',e=>{const t=e.target.closest('td[data-bf]');if(!t||!isAdmin())return;const[c,h,d]=t.dataset.bf.split('|'),hr=+h;
  if(tlDone(d,c,hr))return toast('Jam '+pd(hr)+'.00 sudah terisi');if(tlSt(d,hr)!='miss')return toast('Hanya jam yang terlewat yang bisa diinput susulan');
- F={code:c,j:hr,date:d,bf:1,p:S.petugas||'',k:'',ans:{}};GPS={ok:true,msg:'Input susulan admin · GPS tidak diperlukan',dist:null};draw();scrollTo(0,0)});
+ F={code:c,j:hr,date:d,bf:1,p:'',k:'',ans:{}};GPS={ok:true,msg:'Input susulan admin · GPS tidak diperlukan',dist:null};draw();scrollTo(0,0)});
 document.addEventListener('change',e=>{if(e.target.id=='tldate'&&e.target.value){tlDay=e.target.value;tlVw='d';draw()}});
 
 /* ===== Pelacakan per jam – CSI: Patroli Amano (SG-01), Patroli Ranap (SG-03), High Risk CCTV (SG-05) ===== */
