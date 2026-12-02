@@ -2607,6 +2607,18 @@ let ABF=null;
 async function xB(k,v){const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';const ws=wb.addWorksheet(k=='to'?'Turnover':k=='ms'?'Mesin':'Absen');
  const put=(h,rows,w)=>{const r=ws.addRow(h);r.font={bold:true};r.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});rows.forEach(a=>ws.addRow(a).eachCell(z=>z.border=XBOX));w.forEach((x,i)=>ws.getColumn(i+1).width=x)},
  L=id=>id?{text:'Buka foto',hyperlink:'https://drive.google.com/file/d/'+id+'/view'}:'–';
+ if(k=='tpl'&&v=='CSI'){const w=wb.worksheets[0],y=M.slice(0,4);w.name='Turn over karyawan';
+  [6,30,22,13.3,7.6,6.1,10,21.1,14.9,17,17.3,14.4,14.9,17,24.7].forEach((x,i)=>w.getColumn(i+1).width=x);
+  const S1=(a,t,o={})=>{const z=w.getCell(a);if(t!=null)z.value=t;z.font={name:'Calibri',size:o.sz||11,bold:o.b!==false};z.alignment={horizontal:o.h||'center',vertical:'middle',wrapText:true};if(o.f)z.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.f}};if(o.bd!==false)z.border=XBOX;return z};
+  w.mergeCells('A1:D1');w.mergeCells('F1:O1');S1('A1','MAN POWER SECURITY UNIT RSPI BINTARO '+y,{sz:14,bd:false});S1('F1','TURN OVER KARYAWAN',{sz:14,bd:false});w.getRow(1).height=42.75;
+  ['NO.','NAMA','JABATAN','KETERANGAN'].forEach((t,i)=>S1(cl(i+1)+'5',t));
+  w.mergeCells('F5:K5');w.mergeCells('L5:O5');for(let c=6;c<=15;c++)S1(cl(c)+'5',c==6?'KARYAWAN RESIGN':c==12?'REPLACEMENT':null);
+  ['NO','NIK','N A M A','JABATAN','TANGGAL MASUK','TANGGAL KELUAR','N A M A','JABATAN','TANGGAL MASUK','KETERANGAN'].forEach((t,i)=>S1(cl(6+i)+'6',t,{f:XC.blue}));
+  const emp=[['CONTOH NAMA A','Site Commander'],['CONTOH NAMA B','Team Leader SO'],['CONTOH NAMA C','Security Officer'],['CONTOH NAMA D','Security Officer']];
+  for(let r=6;r<=35;r++){const e=emp[r-6];S1('A'+r,e?r-5:null,{b:r==6});S1('B'+r,e?e[0]:null,{b:false,h:'left'});S1('C'+r,e?e[1]:null,{b:false,h:'left'});S1('D'+r,e?'AKTIF':null,{b:false});
+   if(r>=7)for(let c=6;c<=15;c++)S1(cl(c)+r,null,{b:false,h:c==8||c==12||c==15?'left':'center'})}
+  [['703939','Contoh Resign','Security Officer',udate(+y-5,6,20),udate(+y,1,31),'Contoh Pengganti','Security Officer',udate(+y,2,1),'Newcamer']].forEach((a,i)=>{const r=7+i;S1('F'+r,i+1,{b:false});[['G',a[0]],['H',a[1]],['I',a[2]],['J',a[3]],['K',a[4]],['L',a[5]],['M',a[6]],['N',a[7]],['O',a[8]]].forEach(([c,t])=>{const z=S1(c+r,t,{b:false,h:c=='H'||c=='L'||c=='O'?'left':'center'});if(t instanceof Date)z.numFmt='yyyy-mm-dd'})});
+  return['Template-Turnover-CSI_Tahun_'+y+'.xlsx',await wb.xlsx.writeBuffer()]}
  if(k=='tpl'){const w=wb.worksheets[0];w.name='Turn over karyawan';w.addRow(['MAN POWER HOUSEKEEPING UNIT RSPI BINTARO']).font={bold:true};w.getCell('F1').value='TURN OVER KARYAWAN';w.addRow([]);w.addRow([]);w.getCell('F4').value='AREA : RSPI BINTARO';w.getCell('F5').value='PERIODE : '+M.slice(0,4);
   ['NO.','NAMA','JABATAN','KETERANGAN'].forEach((t,i)=>{const z=w.getCell(5,i+1);z.value=t;z.font={bold:true};z.border=XBOX});[[1,'CONTOH NAMA A','HOUSEKEEPER','AKTIF'],[2,'CONTOH NAMA B','CLEANER','AKTIF']].forEach((r,i)=>r.forEach((x,j)=>w.getCell(6+i,j+1).value=x));
   w.getCell('F8').value='KARYAWAN RESIGN';w.getCell('L8').value='REPLACEMENT';['NO','NIK','N A M A','JABATAN','TANGGAL MASUK','TANGGAL KELUAR','N A M A','JABATAN','TANGGAL MASUK','KETERANGAN'].forEach((t,i)=>{const z=w.getCell(9,6+i);z.value=t;z.font={bold:true};z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
