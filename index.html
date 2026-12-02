@@ -2576,7 +2576,7 @@ const nowHM=()=>{const t=new Date();return pd(t.getHours())+':'+pd(t.getMinutes(
 const pkShift=()=>{const h=new Date().getHours();return PKSH[h>=7&&h<14?0:h>=14&&h<21?1:2]};
 let PK={d:'',sh:'',ra:'',lt:'',room:'',rx:0,pasien:'',st:'',wm:'',ws:'',sp:'',cat:''};
 const pkT=(k,opt)=>{const v=PK[k]||'',h=v.slice(0,2),m=v.slice(3,5),o=(n,x)=>(opt?'<option value="">--</option>':'')+Array.from({length:n},(_,i)=>pd(i)).map(z=>`<option ${z==x?'selected':''}>${z}</option>`).join('');
- return`<span style="display:inline-flex;gap:4px;align-items:center"><select data-pkt="${k}|h" style="width:72px">${o(24,h)}</select>:<select data-pkt="${k}|m" style="width:72px">${o(60,m)}</select></span>`};
+ return`<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:nowrap"><select data-pkt="${k}|h" style="width:auto;min-width:92px">${o(24,h)}</select>:<select data-pkt="${k}|m" style="width:auto;min-width:92px">${o(60,m)}</select></span>`};
 const pkDur=()=>PK.wm&&PK.ws?mins(PK.wm,PK.ws):0;
 const RAW=10; /* RAW = bobot Worksheet RA dalam skor SLA Provices (usulan). Sesuai = durasi <= standar kelas kamar (sama dengan Penyiapan Kamar) */
 const pkStd=x=>kStd(roomCls(x.room)||'k2');
