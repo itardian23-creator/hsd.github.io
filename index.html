@@ -1954,7 +1954,7 @@ function gRst(M,X,path,T){
    X.forEach(x=>{const k=_gRk(x);if(!have.has(k)&&!T['g:'+path+'^'+k]){M.push(_cl(x));have.add(k)}});return}
   if(_gFlg(X)&&_gFlg(M)&&X.length==M.length){X.forEach((v,i)=>{if(v===1&&M[i]===0&&!T['g:'+path+'['+i+']'])M[i]=1})}}}
 function guardAll(L,R,M){try{M.tomb=M.tomb||{};[L,R].forEach(x=>{if(_gO(x))gRst(M,x,'',M.tomb)})}catch(e){console.error('guardAll',e)}}
-function norm(){S=S||{};if(S.tomb){if(Array.isArray(S.pj))S.pj=S.pj.filter(j=>!(j&&S.tomb['g:/pj#'+j.id]));if(Array.isArray(S.kj))S.kj=S.kj.filter(j=>!(j&&S.tomb['g:/kj#'+j.id]))}S.items=S.items||SEED.items;['gc','tl','kt','ins','tc','kj'].forEach(k=>S[k]=S[k]||(k=='ins'||k=='tc'||k=='kj'?[]:{}));S.geo=S.geo||{};S.users=S.users||{};if(!S.vk)S.vk=JSON.parse(JSON.stringify(SEEDVK))}
+function norm(){S=S||{};if(S.tomb){if(Array.isArray(S.pkj))S.pkj=S.pkj.filter(j=>!(j&&S.tomb['g:/pkj#'+j.id]));if(Array.isArray(S.pj))S.pj=S.pj.filter(j=>!(j&&S.tomb['g:/pj#'+j.id]));if(Array.isArray(S.kj))S.kj=S.kj.filter(j=>!(j&&S.tomb['g:/kj#'+j.id]))}S.items=S.items||SEED.items;['gc','tl','kt','ins','tc','kj'].forEach(k=>S[k]=S[k]||(k=='ins'||k=='tc'||k=='kj'?[]:{}));S.geo=S.geo||{};S.users=S.users||{};if(!S.vk)S.vk=JSON.parse(JSON.stringify(SEEDVK))}
 function setSt(s,m){ST=s;STM=m||'';notify(s,m);const b=$('#synct');if(!b)return;const T={off:'Drive: atur',idle:'Sambungkan Drive',sync:'Menyinkronkan…',ok:'Tersinkron '+STM,exp:'Sambungkan ulang',err:'Gagal sinkron'};b.textContent=T[s]||'';const w=$('#sync');if(w){w.title=m||'';w.style.color=s=='err'||s=='exp'?'var(--bad)':s=='ok'?'var(--ok)':'';document.body.dataset.sy=s=='err'||s=='exp'?'bad':s=='ok'?'ok':''}}
 const gis=()=>new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();let s=document.querySelector('#gis');if(!s){s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.append(s)}s.addEventListener('load',ok);s.addEventListener('error',()=>no(new Error('Gagal memuat Google Identity (cek internet)')))});
 function token(ia){return new Promise((ok,no)=>{
@@ -2587,61 +2587,81 @@ const TOVK={top:'Provices',tos:'Sodexo',toc:'CSI'},TOW=10,TOT=0.02,MSW=10,ABW=10
 GRP[0][1].push('top','msn');GRP[1][1].push('tos');GRP[2][1].push('abs','toc');
 /* ===== Pembersihan Kamar (Provices): form seperti Worksheet RA; Lantai/Ward & Nomor Kamar dari data Penyiapan Kamar (KROOMS) ===== */
 {const n=[['pk','5 · Worksheet Room Attendant']];PAGES.splice(PAGES.findIndex(p=>p[0]=='ins')+1,0,...n);MENUS.splice(MENUS.findIndex(p=>p[0]=='ins')+1,0,...n);GRP[0][1].splice(GRP[0][1].indexOf('ins')+1,0,'pk')}
-const PKSH=['Pagi (07.00-14.00)','Sore (14.00-21.00)','Malam (21.00-07.00)'],PKST=['VD','VC','OD','OC','TC','UR','SR'];
+const PKSH=['Pagi (07.00-14.00)','Sore (14.00-21.00)','Malam (21.00-07.00)'];
+/* Status saat Start -> status setelah Stop. Standar waktu hanya untuk VD->VC (penyiapan kamar check out). */
+const PKFLOW={VD:'VC',OD:'OC',TOG:'TOG'},PKNM={VD:'VD · Vacant Dirty',OD:'OD · Occupied Dirty',TOG:'TOG · Take Out Garbage'};
 const nowHM=()=>{const t=new Date();return pd(t.getHours())+':'+pd(t.getMinutes())};
 const pkShift=()=>{const h=new Date().getHours();return PKSH[h>=7&&h<14?0:h>=14&&h<21?1:2]};
-let PK={d:'',sh:'',ra:'',lt:'',room:'',rx:0,pasien:'',st:'',wm:'',ws:'',sp:'',cat:''};
-const pkT=(k,opt)=>{const v=PK[k]||'',h=v.slice(0,2),m=v.slice(3,5),o=(n,x)=>(opt?'<option value="">--</option>':'')+Array.from({length:n},(_,i)=>pd(i)).map(z=>`<option ${z==x?'selected':''}>${z}</option>`).join('');
- return`<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:nowrap"><select data-pkt="${k}|h" style="width:auto;min-width:92px">${o(24,h)}</select>:<select data-pkt="${k}|m" style="width:auto;min-width:92px">${o(60,m)}</select></span>`};
-const pkDur=()=>PK.wm&&PK.ws?mins(PK.wm,PK.ws):0;
-const RAW=10; /* RAW = bobot Worksheet RA dalam skor SLA Provices (usulan). Sesuai = durasi <= standar kelas kamar (sama dengan Penyiapan Kamar) */
-const pkStd=x=>kStd(roomCls(x.room)||'k2');
-function pkCalc(m){const L=((S.pk||{})[m||M]||[]);return{n:L.filter(x=>+x.dur<=pkStd(x)).length,d:L.length}}
-const pkTbl=(L,adm)=>`<table><tr><th>Tgl</th><th>Shift</th><th>Lantai</th><th>Kamar</th><th>Pasien</th><th>Status</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Sampah</th><th>Standar</th><th>Status</th><th>Nama RA</th><th>Catatan</th>${adm?'<th></th>':''}</tr>${L.slice(0,300).map(x=>`<tr><td>${esc(x.date.slice(8))}/${esc(x.date.slice(5,7))}</td><td>${esc(String(x.shift||'').split(' ')[0])}</td><td>${esc(/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt)}</td><td>${esc(x.room)}</td><td>${esc(x.pasien||'')}</td><td>${esc(x.st||'')}</td><td>${esc(x.wm||'')}</td><td>${esc(x.ws||'')}</td><td>${esc(x.dur??'')} mnt</td><td>${esc(x.sp||'')}</td><td>${pkStd(x)} mnt</td><td class="${+x.dur<=pkStd(x)?'ok':'bad'}">${+x.dur<=pkStd(x)?'Sesuai':'Tidak sesuai'}</td><td>${esc(x.ra||'')}</td><td>${esc(x.cat||'')}</td>${adm?`<td><button class="btn sm" data-pkdel="${x.id}|${esc(x.date.slice(0,7))}" style="color:var(--bad)">Hapus</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${adm?15:14}" class="sub">Belum ada data bulan ini.</td></tr>`}</table>`;
+let PK={d:'',sh:'',ra:'',lt:'',room:'',rx:0,pasien:'',st:'',cls:'',cat:''};
+const RAW=10; /* RAW = bobot Worksheet RA dalam skor SLA Provices (usulan). Sesuai = durasi VD->VC <= standar kelas kamar (sama dengan Penyiapan Kamar) */
+/* v:2 = data Start/Stop. Data lama (tanpa v) tetap dinilai seperti sebelumnya. null = tidak ada standar waktu. */
+const pkStd=x=>x.v==2?(x.st0=='VD'?+x.std:null):kStd(roomCls(x.room)||'k2');
+const pkHas=x=>pkStd(x)!=null,pkOk=x=>+x.dur<=pkStd(x);
+const pkSt=x=>x.v==2?(x.st0=='TOG'?'TOG':x.st0+' → '+x.st):(x.st||'');
+const pkRes=x=>pkHas(x)?(pkOk(x)?'Sesuai':'Tidak sesuai'):'–';
+function pkCalc(m){const L=((S.pk||{})[m||M]||[]).filter(pkHas);return{n:L.filter(pkOk).length,d:L.length}}
+const pkTbl=(L,adm)=>`<table><tr><th>Tgl</th><th>Shift</th><th>Lantai</th><th>Kamar</th><th>Pasien</th><th>Status kamar</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Standar</th><th>Hasil</th><th>Nama RA</th><th>Catatan</th>${adm?'<th></th>':''}</tr>${L.slice(0,300).map(x=>`<tr><td>${esc(x.date.slice(8))}/${esc(x.date.slice(5,7))}</td><td>${esc(String(x.shift||'').split(' ')[0])}</td><td>${esc(/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt)}</td><td>${esc(x.room)}</td><td>${esc(x.pasien||'')}</td><td>${esc(pkSt(x))}</td><td>${esc(x.wm||'')}</td><td>${esc(x.ws||'')}</td><td>${esc(x.dur??'')} mnt</td><td>${pkHas(x)?pkStd(x)+' mnt':'–'}</td><td class="${pkHas(x)?pkOk(x)?'ok':'bad':''}">${pkRes(x)}</td><td>${esc(x.ra||'')}</td><td>${esc(x.cat||'')}</td>${adm?`<td><button class="btn sm" data-pkdel="${x.id}|${esc(x.date.slice(0,7))}" style="color:var(--bad)">Hapus</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${adm?14:13}" class="sub">Belum ada data bulan ini.</td></tr>`}</table>`;
 const pkList=()=>((S.pk||{})[M]||[]).slice().sort((a,b)=>String(b.date+(b.wm||'')).localeCompare(a.date+(a.wm||'')));
 function pkReport(){const L=pkList(),dr=L.filter(x=>+x.dur>0),av=dr.length?Math.round(dr.reduce((t,x)=>t+(+x.dur),0)/dr.length):0,days=new Set(L.map(x=>x.date)).size;
  return`<div class="card"><div class="row"><h2>RA · Worksheet Room Attendant ${MU()}</h2><button class="btn sm acc" data-pkxl="1">Unduh Excel</button></div><div class="grid" style="margin-top:10px"><div class="card"><div class="sub">Kamar dibersihkan</div><div class="big">${L.length}</div></div><div class="card"><div class="sub">Rata-rata durasi</div><div class="big">${av} mnt</div></div><div class="card"><div class="sub">Sesuai standar waktu</div><div class="big">${(c=>P(c.n,c.d))(pkCalc())}</div></div></div><div class="tw" style="margin-top:12px">${pkTbl(L,false)}</div></div>`}
-V.pk=()=>{if(!PK.sh)PK.sh=pkShift();if(!PK.wm)PK.wm=PK.ws=nowHM();
+function pkRun(){const L=(S.pkj||[]).slice().sort((a,b)=>a.t0.localeCompare(b.t0));
+ return L.map(j=>{const m=Math.floor((Date.now()-new Date(j.t0))/60000),has=j.st0=='VD';
+  return`<div class="card" style="margin-top:8px"><div class="row"><div><b>${esc(j.lt)} · ${esc(j.room)} · ${esc(j.st0=='TOG'?'TOG':j.st0+' → '+PKFLOW[j.st0])}</b><div class="sub">Mulai ${fmtT(j.t0)} · ${esc(j.ra)}${j.pasien?' · pasien '+esc(j.pasien):''}${has?' · standar '+j.std+' menit':''}</div></div><span class="pill ${has&&m>j.std?'bad':'ok'}">${m} menit</span></div><div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px"><button class="btn acc" data-pkj="stop|${j.id}">■ Stop</button><button class="btn" data-pkj="del|${j.id}">Batal</button></div></div>`}).join('')||'<p class="sub">Belum ada kamar yang sedang dikerjakan.</p>'}
+const pkCls=()=>PK.cls||roomCls(PK.room)||'k2';
+const pkInfo=()=>PK.st=='VD'?'VD → VC (kamar check out): standar waktu '+kStd(pkCls())+' menit sesuai kelas kamar.':PK.st?(PK.st=='TOG'?'TOG':'OD → OC')+': waktu dicatat, tanpa standar waktu.':'Pilih status kamar saat mulai.';
+function pkSync(){const l=$('#pkcll');if(l)l.hidden=PK.st!='VD';const c=$('#pkcl');if(c)c.value=pkCls();const i=$('#pkinfo');if(i)i.textContent=pkInfo()}
+V.pk=()=>{if(!PK.sh)PK.sh=pkShift();
  const L=pkList(),lb=u=>/^Ward \d+$/.test(u)?u.slice(5):u,adm=isAdmin();
  return`<div class="row"><div><p class="eyebrow">HK-04 · Housekeeping · PT Provices Indonesia</p><h1>Worksheet Room Attendant</h1></div>${mbar()}</div>
-${(()=>{const c=pkCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><div class="sub">RA · Bobot SLA ${RAW}% · Target 100% kamar selesai sesuai standar waktu kelas</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} kamar sesuai standar · otomatis masuk skor SLA Provices dan Dashboard</div></div>`})()}
-<div class="card"><h2>Input kamar baru</h2><p class="sub">Isi setelah kamar selesai dibersihkan. Lantai dan nomor kamar mengikuti daftar di menu Penyiapan Kamar.</p>
+${(()=>{const c=pkCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><div class="sub">RA · Bobot SLA ${RAW}% · Target 100% kamar VD → VC selesai sesuai standar waktu kelas</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} kamar sesuai standar · otomatis masuk skor SLA Provices dan Dashboard</div></div>`})()}
+<div class="card"><h2>Pembersihan kamar</h2><p class="sub">Isi data lalu ketuk <b>Start</b> saat mulai, dan <b>Stop</b> saat selesai. Waktu dan durasi tercatat otomatis. VD → VC, OD → OC, TOG (Take Out Garbage).</p>
 <div class="f"><label>Tanggal<input type="date" data-pk="d" value="${esc(PK.d||TODAY)}"></label><label>Shift *<select data-pk="sh">${PKSH.map(x=>`<option ${x==PK.sh?'selected':''}>${esc(x)}`).join('')}</select></label><label>Nama RA *<input data-pk="ra" size="16" value="${esc(PK.ra)}"></label></div>
 <div style="margin-top:12px"><div class="sub" style="margin-bottom:6px">Lantai / Ward *</div><div class="tgl" style="flex-wrap:wrap">${Object.keys(KROOMS).filter(u=>/^Ward \d+$/.test(u)).map(u=>`<button type="button" data-pklt="${esc(u)}" class="${PK.lt==u?'on':''}">${esc(lb(u))}</button>`).join('')}</div></div>
-<div class="f" style="margin-top:12px"><label>Nomor kamar *<select id="pkr"><option value="" disabled ${PK.room||PK.rx?'':'selected'}>${PK.lt?'Pilih kamar…':'Pilih lantai dulu…'}</option>${PK.lt?roomOpts(PK.lt,PK.room,PK.rx):''}</select></label><label id="pkrml" ${PK.rx?'':'hidden'}>Ketik nomor kamar<input id="pkrm" data-pk="room" size="8" value="${esc(PK.rx?PK.room:'')}"></label><label>Nama pasien<input data-pk="pasien" size="16" value="${esc(PK.pasien)}"></label><label>Status kamar<select data-pk="st"><option value="">–</option>${PKST.map(x=>`<option ${x==PK.st?'selected':''}>${x}`).join('')}</select></label></div>
-<div class="f" style="margin-top:12px"><label>Waktu mulai *${pkT('wm')}</label><label>Waktu selesai *${pkT('ws')}</label><label>Durasi (menit)<input id="pkdur" readonly disabled value="${pkDur()}" style="width:100px"></label><label>Waktu sampah${pkT('sp',1)}</label></div>
+<div class="f" style="margin-top:12px"><label>Nomor kamar *<select id="pkr"><option value="" disabled ${PK.room||PK.rx?'':'selected'}>${PK.lt?'Pilih kamar…':'Pilih lantai dulu…'}</option>${PK.lt?roomOpts(PK.lt,PK.room,PK.rx):''}</select></label><label id="pkrml" ${PK.rx?'':'hidden'}>Ketik nomor kamar<input id="pkrm" data-pk="room" size="8" value="${esc(PK.rx?PK.room:'')}"></label><label>Nama pasien<input data-pk="pasien" size="16" value="${esc(PK.pasien)}"></label><label>Status kamar *<select data-pk="st"><option value="">–</option>${Object.keys(PKFLOW).map(x=>`<option value="${x}" ${x==PK.st?'selected':''}>${PKNM[x]}</option>`).join('')}</select></label><label id="pkcll" ${PK.st=='VD'?'':'hidden'}>Kelas<select id="pkcl" data-pk="cls">${KCLS.map(([v,n,m])=>`<option value="${v}" ${v==pkCls()?'selected':''}>${n} · ${m} menit</option>`).join('')}</select></label></div>
+<p class="sub" id="pkinfo">${pkInfo()}</p>
 <div class="f" style="margin-top:12px"><label style="flex:1 1 320px">Catatan<input data-pk="cat" value="${esc(PK.cat)}" style="width:100%"></label></div>
-<div style="margin-top:14px"><button class="btn acc" data-pksave="1">Simpan</button></div></div>
+<div style="margin-top:14px"><button class="btn acc" data-pkj="start">▶ Start</button></div>
+<h2 style="margin-top:16px">Sedang dikerjakan</h2><div id="pkrun">${pkRun()}</div></div>
 <div class="card"><div class="row"><h2>Worksheet RA ${MU()} (${L.length})</h2><button class="btn sm acc" data-pkxl="1">Unduh Excel</button></div><div class="tw" style="margin-top:10px">${pkTbl(L,adm)}</div></div>`};
-document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;if(!k||!(k in PK))return;PK[k]=t.value;if(k=='wm'||k=='ws'){const d=$('#pkdur');if(d)d.value=pkDur()}});
-document.addEventListener('change',e=>{const t=e.target,q=t.dataset&&t.dataset.pkt;if(q){const[k,w]=q.split('|'),c=PK[k]||'';let h=c.slice(0,2),m=c.slice(3,5);if(w=='h')h=t.value;else m=t.value;PK[k]=(!h&&!m)||(!h&&k=='sp'&&w=='h')?'':(h||'00')+':'+(m||'00');if(k=='sp'&&!t.value&&w=='h')PK[k]='';const d=$('#pkdur');if(d)d.value=pkDur();if(k=='sp'){const o=t.parentElement.querySelectorAll('select');o[0].value=PK[k].slice(0,2);o[1].value=PK[k].slice(3,5)}return}
- const k=t.dataset&&t.dataset.pk;if(k&&k in PK){PK[k]=t.value;if(k=='wm'||k=='ws'){const d=$('#pkdur');if(d)d.value=pkDur()}return}
- if(t.id=='pkr'){PK.rx=t.value=='__x'?1:0;PK.room=PK.rx?'':t.value;const l=$('#pkrml');if(l)l.hidden=!PK.rx}});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;if(!k||!(k in PK))return;PK[k]=t.value;if(k=='room'){PK.cls='';pkSync()}});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;
+ if(k&&k in PK){PK[k]=t.value;if(k=='st'||k=='cls')pkSync();return}
+ if(t.id=='pkr'){PK.rx=t.value=='__x'?1:0;PK.room=PK.rx?'':t.value;PK.cls='';const l=$('#pkrml');if(l)l.hidden=!PK.rx;pkSync()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pkj]');if(!b)return;const[a,id]=b.dataset.pkj.split('|'),y=scrollY,rd=()=>{draw();scrollTo(0,y)};S.pkj=S.pkj||[];
+ if(a=='start'){const need=[['sh','Shift'],['ra','Nama RA'],['lt','Lantai'],['room','Nomor kamar'],['st','Status kamar']].find(([k])=>!String(PK[k]||'').trim());
+  if(need)return toast(need[1]+' wajib diisi');
+  const room=String(PK.room).trim(),st0=PK.st;
+  if(S.pkj.some(j=>j.room==room))return toast('Kamar ini sedang dikerjakan');
+  S.pkj.push({id:Date.now(),o:authed(),date:PK.d||TODAY,shift:PK.sh,ra:PK.ra.trim(),lt:PK.lt,room,pasien:PK.pasien.trim(),st0,std:st0=='VD'?kStd(pkCls()):0,cat:PK.cat.trim(),t0:new Date().toISOString()});
+  Object.assign(PK,{room:'',rx:0,pasien:'',st:'',cls:'',cat:''});rd();saveW(()=>toast('Mulai: '+room));return}
+ const j=S.pkj.find(x=>x.id==id);if(!j){rd();return toast('Pekerjaan ini sudah ditutup')}
+ const close=()=>{S.pkj=S.pkj.filter(x=>x.id!=id);try{tombAdd('g:/pkj#'+id)}catch(e){}};
+ if(a=='del'){if(!confirm('Batalkan pengerjaan kamar ini?'))return;close();save();rd();return}
+ if(a=='stop'){const t0=new Date(j.t0),t1=new Date(),hm=d=>pd(d.getHours())+':'+pd(d.getMinutes()),mk=j.date.slice(0,7);
+  const L=((S.pk=S.pk||{})[mk]=S.pk[mk]||[]);
+  if(!L.some(x=>x.id==j.id))L.push({id:j.id,v:2,date:j.date,shift:j.shift,ra:j.ra,lt:j.lt,room:j.room,pasien:j.pasien,st0:j.st0,st:PKFLOW[j.st0],std:j.std,wm:hm(t0),ws:hm(t1),dur:Math.max(1,Math.round((t1-t0)/60000)),cat:j.cat,o:authed(),ts:nowS()});
+  close();M=mk;rd();saveBg(()=>toast('Selesai · kamar '+j.room+' → '+PKFLOW[j.st0]))}});
+setInterval(()=>{const e=$('#pkrun');if(e&&!document.hidden)e.innerHTML=pkRun()},30000);
 document.addEventListener('click',async e=>{const x=e.target.closest('[data-pkxl]');if(x){if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');try{const[fn,buf]=await xB('pk');dl(fn,buf);if(GAS())upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}}});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-pklt],[data-pksave],[data-pkdel]');if(!t)return;const y=scrollY,rd=()=>{draw();scrollTo(0,y)};
- if(t.dataset.pklt){PK.lt=t.dataset.pklt;PK.room='';PK.rx=0;rd();return}
- if(t.dataset.pkdel){const[id,mk]=t.dataset.pkdel.split('|');if(!confirm('Hapus data pembersihan kamar ini?'))return;S.pk=S.pk||{};S.pk[mk]=(S.pk[mk]||[]).filter(x=>String(x.id)!=id);save();rd();toast('Data dihapus');return}
- const need=[['sh','Shift'],['ra','Nama RA'],['lt','Lantai'],['room','Nomor kamar'],['wm','Waktu mulai'],['ws','Waktu selesai']].find(([k])=>!String(PK[k]||'').trim());
- if(need)return toast(need[1]+' wajib diisi');
- const d=PK.d||TODAY,mk=d.slice(0,7),room=String(PK.room).trim(),ra=PK.ra.trim();S.pk=S.pk||{};
- if((S.pk[mk]||[]).some(x=>x.date==d&&x.room==room&&x.wm==PK.wm&&x.ra==ra))return toast('Data kamar ini sudah tersimpan');
- (S.pk[mk]=S.pk[mk]||[]).push({id:Date.now(),date:d,shift:PK.sh,ra,lt:PK.lt,room,pasien:PK.pasien.trim(),st:PK.st,wm:PK.wm,ws:PK.ws,dur:pkDur(),sp:PK.sp,cat:PK.cat.trim(),o:authed(),ts:nowS()});
- Object.assign(PK,{room:'',rx:0,pasien:'',st:'',wm:nowHM(),ws:nowHM(),sp:'',cat:''});M=mk;rd();saveW(()=>toast('Tersimpan · kamar '+room))});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pklt],[data-pkdel]');if(!t)return;const y=scrollY,rd=()=>{draw();scrollTo(0,y)};
+ if(t.dataset.pklt){PK.lt=t.dataset.pklt;PK.room='';PK.rx=0;PK.cls='';rd();return}
+ if(t.dataset.pkdel){const[id,mk]=t.dataset.pkdel.split('|');if(!confirm('Hapus data pembersihan kamar ini?'))return;S.pk=S.pk||{};S.pk[mk]=(S.pk[mk]||[]).filter(x=>String(x.id)!=id);save();rd();toast('Data dihapus')}});
+
 
 /* ===== HK-04 · Pembersihan Kamar (Worksheet RA) terintegrasi ke inti: Rekap KPI, SLA, Dashboard, Laporan, Excel, CSV ===== */
 {const add=(o,v)=>{const e=Object.entries(o);Object.keys(o).forEach(k=>delete o[k]);e.forEach(([k,x])=>{if(k=='ins')o.pk=v;o[k]=x})};
  add(CALC,pkCalc);
- add(INFO,['HK-04','Pembersihan Kamar (Worksheet RA)','Kamar dibersihkan sesuai standar waktu / total kamar Worksheet RA','PI-RSPIBJ-HSD-04']);
+ add(INFO,['HK-04','Pembersihan Kamar (Worksheet RA)','Kamar VD → VC sesuai standar waktu / total kamar VD → VC','PI-RSPIBJ-HSD-04']);
  add(HW,RAW)}
-{const _dv=dayVal;dayVal=function(pg,date){if(pg=='pk'){const l=((S.pk||{})[date.slice(0,7)]||[]).filter(x=>x.date==date);return l.length?{n:l.filter(x=>+x.dur<=pkStd(x)).length,d:l.length}:null}return _dv(pg,date)}}
+{const _dv=dayVal;dayVal=function(pg,date){if(pg=='pk'){const l=((S.pk||{})[date.slice(0,7)]||[]).filter(x=>x.date==date);const h=l.filter(pkHas);return h.length?{n:h.filter(pkOk).length,d:h.length}:null}return _dv(pg,date)}}
 RP.pk=()=>pkReport();
 function sPK(wb,nm){const ws=wb.addWorksheet(nm),L=((S.pk||{})[M]||[]).slice().sort((a,b)=>String(a.date+(a.wm||'')).localeCompare(b.date+(b.wm||'')));
  ws.addRow(['WORKSHEET ROOM ATTENDANT – '+MU()]).font={bold:true,size:14};ws.addRow([]);
- const h=ws.addRow(['No','Tanggal','Shift','Lantai','Nomor kamar','Nama pasien','Status kamar','Waktu mulai','Waktu selesai','Durasi (menit)','Waktu sampah','Standar (menit)','Status','Nama RA','Catatan']);
+ const h=ws.addRow(['No','Tanggal','Shift','Lantai','Nomor kamar','Nama pasien','Status kamar','Waktu mulai','Waktu selesai','Durasi (menit)','Standar (menit)','Hasil','Nama RA','Catatan']);
  h.font={bold:true};h.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
- L.forEach((x,i)=>ws.addRow([i+1,x.date,x.shift||'',/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt,x.room,x.pasien||'',x.st||'',x.wm||'',x.ws||'',x.dur??'',x.sp||'',pkStd(x),+x.dur<=pkStd(x)?'Sesuai':'Tidak sesuai',x.ra||'',x.cat||'']).eachCell(z=>z.border=XBOX));
- const c=pkCalc();ws.addRow([]);ws.addRow(['','','','','','','','','','Sesuai standar',c.n,'Total kamar',c.d,'Capaian',c.d?c.n/c.d:'']).font={bold:true};
- [6,12,22,10,12,22,12,12,12,12,12,14,14,20,30].forEach((w,i)=>ws.getColumn(i+1).width=w)}
+ L.forEach((x,i)=>ws.addRow([i+1,x.date,x.shift||'',/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt,x.room,x.pasien||'',pkSt(x),x.wm||'',x.ws||'',x.dur??'',pkStd(x)??'–',pkRes(x),x.ra||'',x.cat||'']).eachCell(z=>z.border=XBOX));
+ const c=pkCalc();ws.addRow([]);ws.addRow(['','','','','','','','','','Sesuai standar',c.n,'Total VD → VC',c.d,'Capaian',c.d?c.n/c.d:'']).font={bold:true};
+ [6,12,22,10,12,22,14,12,12,14,16,14,20,30].forEach((w,i)=>ws.getColumn(i+1).width=w)}
 
 const toD=v=>((S.tov||{})[v])||null; /* data turnover satu tahun (sesuai Excel): resign + total man power */
 const toDt=s=>{s=String(s||'').trim();let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[0];m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(s);return m?(m[3].length==2?'20'+m[3]:m[3])+'-'+pd(+m[2])+'-'+pd(+m[1]):''};
@@ -2714,7 +2734,7 @@ async function xB(k,v){const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';co
   [1,'703939','Contoh Resign','Room Attendent','2021-06-20','2026-01-31','Contoh Pengganti','Housekeeping Attendant','2026-02-01','Resign.'].forEach((x,j)=>w.getCell(10,6+j).value=x);[6,30,22,22,8,14,14,24,22,16,24,14,30].forEach((x,i)=>w.getColumn(i+1).width=x);
   w.getCell('F29').value='Isi daftar karyawan di kolom A–D (nomor urut = total man power), resign di tabel kanan.';return['Template-Turnover'+(v?'-'+v:'')+'.xlsx',await wb.xlsx.writeBuffer()]}
  if(k=='to'){const d=toD(v);ws.addRow(['TURN OVER KARYAWAN '+v.toUpperCase()+' – '+M.slice(0,4)]).font={bold:true,size:14};ws.addRow([]);put(['Bulan','Total MP','Resign/mutasi','% Turnover'],MS3.map((n,i)=>{const c=toCalc(d,M.slice(0,4)+'-'+pd(i+1));return[n,c.mp,c.k,c.r==null?'':c.r]}),[14,12,14,14]);ws.eachRow(r=>{const z=r.getCell(4);if(typeof z.value=='number')z.numFmt='0.00%'});ws.addRow([]);ws.addRow(['KARYAWAN RESIGN']).font={bold:true};put(['No','NIK','Nama','Jabatan','Tgl masuk','Tgl keluar','Replacement','Jabatan','Tgl masuk','Keterangan'],d.rows.map((x,i)=>[i+1,x.nik,x.nama,x.jab,x.tin,x.tout,x.rnama,x.rjab,x.rtin,x.ket]),[14,12,28,22,14,14,24,22,14,30]);return['KPI-Turnover-'+v+'-'+M.slice(0,4)+'.xlsx',await wb.xlsx.writeBuffer()]}
- if(k=='pk'){ws.name='Worksheet RA';ws.addRow(['WORKSHEET ROOM ATTENDANT – '+MU()]).font={bold:true,size:14};ws.addRow([]);put(['No','Tanggal','Shift','Lantai','Nomor kamar','Nama pasien','Status kamar','Waktu mulai','Waktu selesai','Durasi (menit)','Waktu sampah','Standar (menit)','Status','Nama RA','Catatan'],pkList().slice().reverse().map((x,i)=>[i+1,x.date,x.shift||'',/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt,x.room,x.pasien||'',x.st||'',x.wm||'',x.ws||'',x.dur??'',x.sp||'',pkStd(x),+x.dur<=pkStd(x)?'Sesuai':'Tidak sesuai',x.ra||'',x.cat||'']),[6,12,22,10,12,22,12,12,12,12,12,14,14,20,30]);return['KPI-Worksheet-RA-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
+ if(k=='pk'){ws.name='Worksheet RA';ws.addRow(['WORKSHEET ROOM ATTENDANT – '+MU()]).font={bold:true,size:14};ws.addRow([]);put(['No','Tanggal','Shift','Lantai','Nomor kamar','Nama pasien','Status kamar','Waktu mulai','Waktu selesai','Durasi (menit)','Standar (menit)','Hasil','Nama RA','Catatan'],pkList().slice().reverse().map((x,i)=>[i+1,x.date,x.shift||'',/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt,x.room,x.pasien||'',pkSt(x),x.wm||'',x.ws||'',x.dur??'',pkStd(x)??'–',pkRes(x),x.ra||'',x.cat||'']),[6,12,22,10,12,22,14,12,12,14,16,14,20,30]);return['KPI-Worksheet-RA-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
  if(k=='ms')return await msBuild();
  ws.addRow(['ABSEN KARYAWAN CSI – '+MU()]).font={bold:true,size:14};ws.addRow([]);put(['No','Tanggal','Jam','Nama','Foto','Latitude','Longitude','Akurasi (m)'],abRec().slice().sort((a,b)=>a.ts.localeCompare(b.ts)).map((x,i)=>[i+1,x.date,x.ts.slice(11,16),x.nama,L(x.ph),x.lat,x.lng,x.acc]),[6,12,8,28,12,14,14,12]);return['KPI-Absen-CSI-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
 async function xNew(){let ok=0,t=0;for(const [k,v] of [['to','Provices'],['to','Sodexo'],['to','CSI'],['ms'],['ab'],['pk']]){if(k=='pk'&&!pkList().length)continue;if(k=='to'&&!toD(v)||k=='ms'&&!msList().length||k=='ab'&&!abRec().length)continue;t++;try{const [fn,b]=await xB(k,v);if(await upDrive(fn,b,true)===true)ok++}catch(e){console.error(e)}}return[ok,t]}
@@ -2724,7 +2744,7 @@ const _trIt=trIt;trIt=function(v,m,it){_trIt(v,m,it);const d=toD(v,m);if(d){cons
  if(v=='Provices'){const c=msCalc(m);if(c.d)it.push([MSW,c.n/c.d*100]);}if(v=='CSI'){const c=abCalc(m);if(c.d)it.push([ABW,Math.min(100,c.n/c.d*100)])}};
 const _mgV=mgVal;mgVal=function(k){if(TOVK[k]){const d=toD(TOVK[k]),c=d?toCalc(d):null;return{code:'TO',txt:c&&c.r!=null?P(c.k,c.mp):'–',cls:c&&c.r!=null?c.r<=TOT?'ok':'bad':'',d:'Karyawan keluar / rata-rata headcount (maks '+TOT*100+'%)'}}
  if(k=='msn'){const c=msCalc();return{code:'MS',txt:P(c.n,c.d),cls:c.d?c.n/c.d>=TGT?'ok':'warn':'',d:'Mesin kondisi baik / mesin terperiksa'}}
- if(k=='pk'){const c=pkCalc();return{code:'RA',txt:c.d?P(c.n,c.d):'–',cls:c.d?c.n/c.d>=TGT?'ok':c.n/c.d>=.9?'warn':'bad':'',d:'Kamar dibersihkan sesuai standar waktu / total kamar Worksheet RA'}}
+ if(k=='pk'){const c=pkCalc();return{code:'RA',txt:c.d?P(c.n,c.d):'–',cls:c.d?c.n/c.d>=TGT?'ok':c.n/c.d>=.9?'warn':'bad':'',d:'Kamar VD → VC sesuai standar waktu / total kamar VD → VC'}}
  if(k=='abs'){const c=abCalc();return{code:'AB',txt:c.n+'/'+c.d+' hari',cls:c.d&&c.n/c.d>=TGT?'ok':'warn',d:'Hari dengan absen (nama, foto, GPS)'}}return _mgV(k)};
 const _dsh=V.dash,DXL={top:'Turnover',tos:'Turnover',toc:'Turnover',msn:'Mesin',pk:'Worksheet RA',abs:'Absen'};
 {const st=document.createElement('style');st.textContent='.dxt{display:flex;gap:6px;margin-top:auto;padding-top:6px;border-top:1px solid var(--line)}.dxt button{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:12px;padding:4px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}.dxt .dc{font-weight:700;color:var(--mute)}.dxt button span{overflow:hidden;text-overflow:ellipsis}.dxt b{font-weight:700}.dxt b.ok{color:var(--ok)}.dxt b.warn{color:var(--warn)}.dxt b.bad{color:var(--bad)}';document.head.append(st)}
