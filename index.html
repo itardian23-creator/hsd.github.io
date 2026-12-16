@@ -455,7 +455,7 @@ ${Object.entries(g).map(([k,v])=>`<h2 style="margin:12px 0 8px">${k}</h2><div cl
 <div class="card adm-only"><div class="row"><h2>Inspeksi bulan ini (${l.length})</h2></div><div style="margin-top:10px"><button class="btn sm acc" data-xl="ins">Unduh Excel</button></div><div class="tw" style="margin-top:10px"><table><tr><th>Tgl</th><th>Kamar</th><th>Hasil</th><th>Temuan</th><th>Foto</th><th></th></tr>${l.map(x=>`<tr><td>${x.date.slice(8)}</td><td>${esc(x.room)}</td><td class="${x.bad.length?'bad':'ok'}">${x.bad.length?'Unacceptable':'Acceptable'}</td><td>${x.bad.map(i=>esc(SEED.chk[i].n)+((x.why||{})[i]?' <span class="sub">('+({k:'kotor',r:'rusak',kr:'kotor &amp; rusak'}[x.why[i]]||'')+')</span>':'')).join(', ')}</td><td>${(x.ph||[]).map((id,j)=>`<button type="button" class="btn sm" data-insphv="${id}">${j+1}</button>`).join(' ')||'–'}</td><td><button class="btn sm" data-del="${x.id}">Hapus</button></td></tr>`).join('')||'<tr><td colspan="6" class="sub">Belum ada inspeksi.</td></tr>'}</table></div></div>`},
 rep(){const k=repK,NM={gc:'General Cleaning',tl:'Toilet Umum',kt:'Penyiapan Kamar',pk:'Pembersihan Kamar (RA)',ins:'Inspeksi'};
 const rows=Object.keys(CALC).map(x=>{const c=CALC[x](M);return`<tr><td>${INFO[x][0]}</td><td>${INFO[x][1]}</td><td>${c.n}</td><td>${c.d}</td><td>${P(c.n,c.d)}</td><td>100%</td></tr>`}).join('');
-return`<div class="row"><div><p class="eyebrow">Housekeeping · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div><div class="card"><div class="row"><h2>Rekap KPI ${MU()}</h2><button class="btn acc" data-xl="all">Unduh semua (Excel)</button></div>${typeof xlPurgeOpt=='function'?xlPurgeOpt():''}<div class="tw" style="margin-top:12px"><table><tr><th>Kode</th><th>Indikator</th><th>Numerator</th><th>Denominator</th><th>Pencapaian</th><th>Target</th></tr>${rows}</table></div><p class="sub">Satu file Excel berisi sheet Rekap + kelima laporan (termasuk Worksheet RA).</p></div><div class="tgl" style="justify-self:start;flex-wrap:wrap">${Object.keys(NM).map(x=>`<button data-rk="${x}" class="${x==k?'on':''}">${INFO[x][0]} · ${NM[x]}</button>`).join('')}</div>${RP[k](true)}`},
+return`<div class="row"><div><p class="eyebrow">Housekeeping · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div><div class="card"><div class="row"><h2>Rekap KPI ${MU()}</h2><button class="btn acc" data-xl="all">Unduh semua (Excel)</button></div>${typeof xlPhOpt=='function'?xlPhOpt('all'):''}<div class="tw" style="margin-top:12px"><table><tr><th>Kode</th><th>Indikator</th><th>Numerator</th><th>Denominator</th><th>Pencapaian</th><th>Target</th></tr>${rows}</table></div><p class="sub">Satu file Excel berisi sheet Rekap + kelima laporan (termasuk Worksheet RA).</p></div><div class="tgl" style="justify-self:start;flex-wrap:wrap">${Object.keys(NM).map(x=>`<button data-rk="${x}" class="${x==k?'on':''}">${INFO[x][0]} · ${NM[x]}</button>`).join('')}</div>${RP[k](true)}`},
 data(){return`<div><p class="eyebrow">Cadangan & integrasi</p><h1>Data</h1></div><div class="card"><div class="row" style="justify-content:flex-start"><button class="btn acc" data-act="expj">Ekspor JSON (semua data)</button><button class="btn" data-act="expr">Ekspor rekap KPI (CSV)</button><label class="btn">Impor JSON<input type="file" id="imp" accept=".json" hidden></label><button class="btn" data-act="reset">Hapus semua</button></div>
 <p class="sub">Rekap CSV berisi numerator, denominator, dan persentase per KPI untuk bulan terpilih (${M}); siap diselaraskan dengan tabel kpi_results di HSIMS (HK-02 = toilet).</p></div>`}};
 
@@ -1262,7 +1262,7 @@ if(q.tfs){submitTl();return}
 if(q.tdel){const r=S.tc.find(x=>x.id==q.tdel);if(r)return toast('Checklist yang sudah masuk terkunci dan tidak bisa dihapus.',3500);if(r&&!own(r))return toast('Hanya pemilik data atau admin yang bisa menghapus');if(r&&confirm('Hapus checklist ini?')){tombAdd('c:'+r.id);tombAdd('l:'+r.date+'|'+r.area+'|'+r.slot);S.tc=S.tc.filter(x=>x.id!=r.id);obDrop(e=>e.id==r.id);try{S.tl[r.date][r.area][r.slot-8]=0}catch(e){}save();draw()}return}
 if(q.gme){if(!isAdmin())return toast('Hanya admin yang bisa mengatur koordinat');geoOpen=true;navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{S.geo[q.gme]=[+p.coords.latitude.toFixed(7),+p.coords.longitude.toFixed(7)];save();const y=scrollY;draw();scrollTo(0,y);toast('Koordinat diperbarui')},()=>toast('Izin GPS ditolak'),{enableHighAccuracy:true,timeout:8000}):toast('GPS tidak tersedia');return}
 if(q.rk){repK=q.rk;draw();return}
-if(q.xl){const pc=$('#xlpurge');if(q.xl=='all'&&pc&&pc.checked){xlPurge();return}xl(q.xl);return}
+if(q.xl){const cd=t.closest('.card'),cb=cd&&cd.querySelector('.xlph');if(cb&&cb.checked&&typeof xlPhotoPurge=='function'){xlPhotoPurge(q.xl);return}xl(q.xl);return}
 if(q.m){if(q.m=='p'&&!isAdmin())return toast('Hanya admin yang bisa mengatur rencana');gcMode=q.m;draw();return}
 if(q.gc){const id=q.gc,w=+q.w,it=S.items.find(i=>i.id==id),r=((S.gc[M]=S.gc[M]||{})[id]=S.gc[M][id]||{p:[...it.p],a:[0,0,0,0,0]});r.p=r.p||[...it.p];r.a=r.a||[0,0,0,0,0];
  if(gcMode=='p'&&isAdmin()){if(r.p[w]&&r.a[w])return toast('Sudah selesai dan terkunci, tidak bisa dihapus dari rencana.',3000);r.p[w]=r.p[w]?0:1;if(!r.p[w])r.a[w]=0}else if(r.p[w]){phOpen(id,w);return}else return;save();const y=scrollY;draw();scrollTo(0,y);return}
@@ -1593,7 +1593,7 @@ ins(){const l=insList(M).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id),C=
  return{n:'Inspeksi '+M,t:['REKAP INSPECTION ROOM PATIENT','Periode '+MU()],h:[g,['Date','Room',...C.map(c=>c.n),'V','X','score','Checked by']],b,f:[['','Total temuan (1)',...C.map((c,i)=>l.filter(x=>x.bad.includes(i)).length),'','','','']]}}};
 const cv=c=>c&&typeof c=='object'?(c.p==null?'':(c.p*100).toFixed(1).replace('.',',')+'%'):esc(c);
 const RP=Object.fromEntries(Object.keys(R).map(k=>[k,w=>{if(k=='kt'&&!isAdmin())return'<div class="card"><p class="sub">Laporan Penyiapan Kamar hanya bisa dilihat admin.</p></div>';const r=R[k](),rw=(a,t)=>`<tr>${a.map(c=>`<${t}>${cv(c)}</${t}>`).join('')}</tr>`;
- return`${w?'':`<div class="row">${head(k)}${mbar()}</div>`}<div class="card"><div class="row"><div>${r.t.map((x,i)=>i?`<div class="sub">${esc(x)}</div>`:`<h2>${esc(x)}</h2>`).join('')}</div><button class="btn acc" data-xl="${k}">Unduh Excel</button></div><div class="tw" style="margin-top:12px"><table><thead>${r.h.map(a=>rw(a,'th')).join('')}</thead><tbody>${r.b.map(a=>rw(a,'td')).join('')||'<tr><td class="sub">Belum ada data.</td></tr>'}</tbody><tfoot>${r.f.map(a=>rw(a,'td')).join('')}</tfoot></table></div></div>`}]));
+ return`${w?'':`<div class="row">${head(k)}${mbar()}</div>`}<div class="card"><div class="row"><div>${r.t.map((x,i)=>i?`<div class="sub">${esc(x)}</div>`:`<h2>${esc(x)}</h2>`).join('')}</div><button class="btn acc" data-xl="${k}">Unduh Excel</button></div>${typeof xlPhOpt=='function'?xlPhOpt(k):''}<div class="tw" style="margin-top:12px"><table><thead>${r.h.map(a=>rw(a,'th')).join('')}</thead><tbody>${r.b.map(a=>rw(a,'td')).join('')||'<tr><td class="sub">Belum ada data.</td></tr>'}</tbody><tfoot>${r.f.map(a=>rw(a,'td')).join('')}</tfoot></table></div></div>`}]));
 /* ===== Ekspor Excel berformat — meniru lembar bulanan KPI HSD (ExcelJS) ===== */
 const MS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const XC={blue:'FFBDD7EE',dblue:'FF2F75B5',gray:'FFA5A5A5',gl:'FFC5E0B3',gm:'FFA9D08E',lime:'FF92D050',ok:'FFC6EFCE',no:'FFFFE699',or:'FFF7CAAC',yel:'FFFFFF00',wh:'FFFFFFFF',bk:'FF000000'};
@@ -1771,7 +1771,7 @@ async function sFoto(wb,nm){const rec=S.gc[M]||{},rows=[];
  for(const x of rows){n++;const row=ws.addRow([n,x.it.a,x.it.n,x.p.d]);row.height=118;row.alignment={vertical:'middle',wrapText:true};
   for(const [i,k] of ['b','g','a'].entries()){const id=x.p[k];if(!id)continue;
    if(bad.has(id)){phPut(row.getCell(5+i),id);continue}
-   try{const im=await shrink(PHC.get(id)||await phSrc(id),320,.6);ws.addImage(wb.addImage({base64:im,extension:'jpeg'}),{tl:{col:4+i,row:row.number-1},ext:{width:200,height:150}})}catch(e){phPut(row.getCell(5+i),id)}}}}
+   try{const im=await shrink(PHC.get(id)||await phSrc(id),320,.6);ws.addImage(wb.addImage({base64:im,extension:'jpeg'}),{tl:{col:4+i,row:row.number-1},ext:{width:200,height:150}});(wb._emb=wb._emb||new Set).add(id)}catch(e){phPut(row.getCell(5+i),id)}}}}
 function sGC(wb,nm){const n=dim(M),rec=S.gc[M]||{},ws=wb.addWorksheet(nm,mset()),ar=[...new Set(gcIt(M).map(i=>i.a))];
  const pl=it=>{const r=rec[it.id]||{};return r.p||it.p},ac=it=>{const r=rec[it.id]||{};return r.a||[]};
  const wk=[[1,7],[8,15],[16,23],[24,n]].map((x,k)=>({k,d:Array.from({length:x[1]-x[0]+1},(_,i)=>x[0]+i)}));
@@ -1831,14 +1831,14 @@ function sCT(wb,nm){const ws=wb.addWorksheet(nm,mset()),nmA=c=>(SEED.areas.find(
 
 let XLB=0;
 let XLR=null;
-async function xl(k,silent){if(!window.ExcelJS)return silent===true?0:toast('Pustaka Excel belum termuat (perlu internet)');if(silent===true&&S.purged&&S.purged[M])return true;if(k=='all'&&!silent)XLR=null;if(!silent){if(XLB)return toast('Excel sebelumnya masih disiapkan, mohon tunggu sebentar…',3000);XLB=1;toast('Menyiapkan Excel… mohon tunggu, jangan ditekan berulang',12000)}
+async function xl(k,silent){if(!window.ExcelJS)return silent===true?0:toast('Pustaka Excel belum termuat (perlu internet)');if(silent===true&&S.purged&&S.purged[M])return true;if(!silent)XLR=null;if(!silent){if(XLB)return toast('Excel sebelumnya masih disiapkan, mohon tunggu sebentar…',3000);XLB=1;toast('Menyiapkan Excel… mohon tunggu, jangan ditekan berulang',12000)}
  try{const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI Housekeeping';wb.created=new Date();const ms=MS[+M.slice(5)-1],B={gc:sGC,tl:sTL,ct:sCT,kt:sKT,pk:sPK,ins:sIN};
   if(k=='all'){sRK(wb,'Rekap');const T={gc:'GC',tl:'Toilet',ct:'Checklist Toilet',kt:'Kamar',pk:'Worksheet RA',ins:'Inspeksi'};Object.keys(B).forEach(x=>B[x](wb,T[x]+' '+ms))}else if(k=='rk')sRK(wb,'Rekap '+ms);else B[k](wb,ms);
   let fotoGagal=0;if(k=='gc'||k=='all'){try{await sFoto(wb,'Foto '+ms)}catch(e){fotoGagal=1;console.error('sFoto',e)}}
   if(k=='ins'||k=='all'){try{const l=insList(M).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);await phSheet(wb,'Foto Inspeksi '+ms,'FOTO INSPEKSI VACANT CLEAN – '+ms.toUpperCase()+' '+M.slice(0,4),['No','Tanggal','Kamar','Hasil'],l.map(x=>({cols:[x.date.split('-').reverse().join('/'),x.room,x.bad.length?'Unacceptable':'Acceptable'],ids:(x.ph||[]).map(i=>i.id||i)})))}catch(e){fotoGagal=1;console.error('phSheet',e)}}
   const buf=await wb.xlsx.writeBuffer();if(fotoGagal&&silent!==true)toast('Excel dibuat, tapi sheet foto gagal dimuat (cek internet)',4500);
   const NM={all:'Laporan-Lengkap',rk:'Rekap',gc:'General-Cleaning',tl:'Toilet-Umum',ct:'Checklist-Toilet',kt:'Penyiapan-Kamar',pk:'Worksheet-RA',ins:'Inspeksi-Vacant-Clean'},fn='KPI-'+NM[k]+'-'+M+'.xlsx';
-  if(!silent){const dp=dl(fn,buf);XLB=0;if(k=='all'){const dok=await dp;XLR={ok:dok===true&&!fotoGagal,foto:!!fotoGagal,m:M}}}
+  if(!silent){const dp=dl(fn,buf);XLB=0;{const dok=await dp;XLR={ok:dok===true&&!fotoGagal,foto:!!fotoGagal,m:M,k,emb:wb._emb||new Set}}}
   if(k=='all'){if(silent!==true)await xlSep(false);return}
   return await upDrive(fn,buf,silent===true)}catch(e){console.error(e);if(silent!==true)toast('Gagal membuat Excel: '+String(e&&e.message||e).slice(0,80),5000)}finally{if(!silent)XLB=0}}
 
@@ -1861,7 +1861,7 @@ async function phSheet(wb,name,title,heads,items){
  const hc=heads.length;heads.forEach((_,i)=>ws.getColumn(i+1).width=i==0?6:20);for(let i=0;i<5;i++)ws.getColumn(hc+1+i).width=30;
  let n=0;
  for(const x of items){n++;const row=ws.addRow([n,...x.cols]);row.height=118;row.eachCell({includeEmpty:true},z=>{z.border=XBOX;z.alignment={vertical:'middle',wrapText:true}});
-  for(let k=0;k<x.ids.length;k++){const id=x.ids[k];if(!embed.has(id)||bad.has(id)){phPut(row.getCell(hc+1+k),id);continue}try{const im=await phThumb(id);ws.addImage(wb.addImage({base64:im,extension:'jpeg'}),{tl:{col:hc+k,row:row.number-1},ext:{width:200,height:150}})}catch(e){phPut(row.getCell(hc+1+k),id)}}}
+  for(let k=0;k<x.ids.length;k++){const id=x.ids[k];if(!embed.has(id)||bad.has(id)){phPut(row.getCell(hc+1+k),id);continue}try{const im=await phThumb(id);ws.addImage(wb.addImage({base64:im,extension:'jpeg'}),{tl:{col:hc+k,row:row.number-1},ext:{width:200,height:150}});(wb._emb=wb._emb||new Set).add(id)}catch(e){phPut(row.getCell(hc+1+k),id)}}}
  ws.views=[{state:'frozen',ySplit:3}];return n}
 async function phReport(wb,c){
  const mn=m=>MN[+m.slice(5)-1],Y=M.slice(0,4);
@@ -3147,69 +3147,50 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-hf]'
  }catch(er){toast('Gagal menghapus: '+friendly(er).slice(0,70),5000)}
  b.disabled=false;draw()});
 {const _abs=V.abs;V.abs=()=>_abs()+hfBtn('ab')}
-/* ===== Laporan > Unduh semua: opsi "Hapus data bulan ini setelah diunduh" (aplikasi + foto & file Excel di Google Drive) ===== */
-const PG_EXL=['Laporan-Lengkap','Rekap','General-Cleaning','Toilet-Umum','Checklist-Toilet','Penyiapan-Kamar','Worksheet-RA','Inspeksi-Vacant-Clean'];
-const pgIn=(x,m)=>!!x&&String(x.date||'').startsWith(m);
-function xlPurgeOpt(){
- if(!isAdmin()||!GAS())return'';
- if(M>=TODAY.slice(0,7))return'<p class="sub" style="margin-top:10px">Opsi hapus data setelah unduh hanya tersedia untuk bulan yang sudah lewat.</p>';
- return`<label class="sub" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="xlpurge" style="margin-top:3px"><span><b style="color:var(--bad)">Hapus data bulan ini setelah diunduh</b>: data di aplikasi, foto, dan file Excel bulan ini di Google Drive ikut dihapus. Berlaku untuk tombol "Unduh semua (Excel)".</span></label>`}
-function pgScan(m){
- const ids=new Set(),add=v=>{if(v&&typeof v=='string')ids.add(v)};
- const gc=((S.gc||{})[m])||{};
- Object.values(gc).forEach(r=>Object.values((r&&r.ph)||{}).forEach(p=>{if(p)['b','g','a'].forEach(k=>add(p[k]))}));
- const ins=(S.ins||[]).filter(x=>pgIn(x,m)),tc=(S.tc||[]).filter(x=>pgIn(x,m)),kj=(S.kj||[]).filter(x=>pgIn(x,m));
- ins.forEach(x=>(x.ph||[]).forEach(i=>add(i&&i.id||i)));
- const idsTc=new Set();tc.forEach(x=>(x.ph||[]).forEach(i=>{add(i);if(i)idsTc.add(i)}));
- return{ids:[...ids],nTcFoto:idsTc.size,nGc:Object.keys(gc).length,nIns:ins.length,nTc:tc.length,nKj:kj.length,
-  nPk:(((S.pk||{})[m])||[]).length,names:PG_EXL.map(n=>'KPI-'+n+'-'+m+'.xlsx')}}
-function pgApply(m){
- S.tomb=S.tomb||{};
- Object.keys(S.tl||{}).filter(d=>d.startsWith(m)).forEach(d=>delete S.tl[d]);
- tombAdd('lm:'+m);
- (S.tc||[]).filter(x=>pgIn(x,m)).forEach(x=>tombAdd('c:'+x.id));
- S.tc=(S.tc||[]).filter(x=>!pgIn(x,m));
- S.ins=(S.ins||[]).filter(x=>!pgIn(x,m));
- S.kj=(S.kj||[]).filter(x=>!pgIn(x,m));
- if(S.gc)delete S.gc[m];if(S.kt)delete S.kt[m];if(S.pk)delete S.pk[m];
- S.purged=S.purged||{};S.purged[m]=Date.now();
- try{obDrop(e=>pgIn(e,m))}catch(e){}
- save()}
-const pgFlag=v=>{PURGE=v;try{v?localStorage.setItem('hsims-purge-sync','1'):localStorage.removeItem('hsims-purge-sync')}catch(e){}};
-async function pgDrive(job){
- let fail=0,nf=0,nx=0;const left=[];
- try{for(let i=0;i<job.ids.length;i+=20){const part=job.ids.slice(i,i+20);toast('Menghapus foto di Drive… '+i+' dari '+job.ids.length,2500);
-   try{const r=await gas({action:'delPhoto',ids:part}),dn=new Set(r.done||[]);nf+=dn.size;part.forEach(x=>{if(dn.has(x)){PHC.delete(x);SHC.delete(x)}else{fail++;left.push(x)}})}
-   catch(e){fail+=part.length;left.push(...part);if(/belum diperbarui/.test(String(e&&e.message)))throw e}}}
- catch(e){job.err=friendly(e)}
- let namesLeft=[];
- if(job.names.length){try{const r=await gas({action:'delFile',names:job.names});nx=(r.done||[]).length}catch(e){namesLeft=job.names;job.err=job.err||friendly(e)}}
- job.ids=left;job.names=namesLeft;
- return{nf,nx,fail,err:job.err}}
-function pgPending(job){try{if(job&&(job.ids.length||job.names.length))localStorage.setItem('hsims-purge-pending',JSON.stringify({ids:job.ids,names:job.names}));else localStorage.removeItem('hsims-purge-pending')}catch(e){}}
-async function xlPurge(){
- if(!isAdmin())return toast('Hanya admin yang bisa menghapus data');
+/* ===== Laporan > Unduh Excel: opsi "Hapus foto di Google Drive setelah diunduh" (hanya foto; data & isian tetap) ===== */
+const PH_SCOPE={all:['gc','ins'],gc:['gc'],ins:['ins']};
+const phIn=(x,m)=>!!x&&String(x.date||'').startsWith(m);
+function xlPhOpt(k){
+ if(!PH_SCOPE[k]||!isAdmin()||!GAS())return'';
+ return`<label class="sub" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" class="xlph" checked style="margin-top:3px"><span><b style="color:var(--bad)">Otomatis hapus foto di Google Drive setelah diunduh</b> (hanya foto yang berhasil masuk ke Excel). Data dan isian tetap ada. Hilangkan centang kalau mau unduh saja.</span></label>`}
+function phScan(k,m){
+ const sc=PH_SCOPE[k]||[],ids=new Set(),add=v=>{if(v&&typeof v=='string')ids.add(v)};let tcN=0;
+ if(sc.includes('gc'))Object.values(((S.gc||{})[m])||{}).forEach(r=>Object.values((r&&r.ph)||{}).forEach(p=>{if(p)['b','g','a'].forEach(q=>add(p[q]))}));
+ if(sc.includes('ins'))(S.ins||[]).filter(x=>phIn(x,m)).forEach(x=>(x.ph||[]).forEach(i=>add(i&&i.id||i)));
+ if(sc.includes('tc')){const b=ids.size;(S.tc||[]).filter(x=>phIn(x,m)).forEach(x=>(x.ph||[]).forEach(add));tcN=ids.size-b}
+ return{ids:[...ids],tcN}}
+function phLepas(k,m,done){const d=new Set(done),sc=PH_SCOPE[k]||[];
+ if(sc.includes('gc'))Object.values(((S.gc||{})[m])||{}).forEach(r=>Object.values((r&&r.ph)||{}).forEach(p=>{if(p)['b','g','a'].forEach(q=>{if(d.has(p[q]))delete p[q]})}));
+ if(sc.includes('ins'))(S.ins||[]).filter(x=>phIn(x,m)).forEach(x=>{if(Array.isArray(x.ph))x.ph=x.ph.filter(i=>!d.has(i&&i.id||i))});
+ if(sc.includes('tc'))(S.tc||[]).filter(x=>phIn(x,m)).forEach(x=>{if(Array.isArray(x.ph))x.ph=x.ph.filter(i=>!d.has(i))});
+ done.forEach(i=>{PHC.delete(i);SHC.delete(i)})}
+function phInfoHapus(n,total,sisa,err){
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px';
+ const ok=n==total&&!err;
+ o.innerHTML='<div role="alertdialog" style="background:var(--panel);color:var(--ink);width:min(420px,100%);border-radius:18px;padding:20px;line-height:1.6"><h2 style="margin:0 0 8px"></h2><div class="t" style="white-space:pre-line"></div><div style="text-align:right;margin-top:14px"><button type="button" class="btn acc">OK</button></div></div>';
+ o.querySelector('h2').textContent=ok?'✅ Foto sudah terhapus':n?'⚠️ Sebagian foto terhapus':'❌ Foto belum terhapus';
+ const L=[n+' dari '+total+' foto dipindah ke Sampah Google Drive.'];
+ if(n<total)L.push((total-n)+' foto belum terkonfirmasi terhapus.');
+ if(sisa)L.push(sisa+' foto lain tidak dihapus karena tidak masuk ke Excel (gagal dimuat / pekerjaan belum selesai).');
+ if(err)L.push('Error: '+err);
+ if(n)L.push('Data dan isian tetap ada. Simpan file Excel ini sebagai arsip.');
+ o.querySelector('.t').textContent=L.join('\n');
+ o.querySelector('button').onclick=()=>o.remove();document.body.append(o)}
+async function xlPhotoPurge(k){
+ if(!isAdmin())return toast('Hanya admin yang bisa menghapus foto');
  if(!GAS())return toast('Drive belum tersambung');
- const m=M;if(m>=TODAY.slice(0,7))return toast('Hanya bulan yang sudah lewat yang bisa dihapus');
  if(XLB||SVBUSY)return toast('Masih ada proses berjalan, tunggu sebentar',3000);
- if(ST=='err'||ST=='exp')return toast('Sinkron ke Drive sedang bermasalah. Perbaiki dulu supaya data aman.',4500);
- const P=pgScan(m),nm=MN[+m.slice(5)-1]+' '+m.slice(0,4);
- if(!confirm('HAPUS DATA '+nm.toUpperCase()+' setelah Excel diunduh?\n\nDihapus dari aplikasi:\n• General Cleaning: '+P.nGc+' item\n• Toilet umum: '+P.nTc+' checklist\n• Penyiapan kamar: '+P.nKj+' pengerjaan\n• Inspeksi vacant clean: '+P.nIns+'\n• Worksheet RA: '+P.nPk+'\n\nDi Google Drive (dipindah ke Sampah):\n• '+P.ids.length+' foto\n• file Excel bulan ini\n\n'+(P.nTcFoto?'Perhatian: '+P.nTcFoto+' foto toilet umum tidak termuat di file Excel.\n\n':'')+'Lanjut unduh Excel dulu?'))return;
- await xl('all');
- if(!XLR||!XLR.ok||XLR.m!==m||M!==m){toast(XLR&&XLR.foto?'Sheet foto di Excel gagal dimuat, data TIDAK dihapus. Coba unduh ulang.':'Unduhan belum berhasil, data TIDAK dihapus',5500);return}
- if(!confirm('File Excel '+nm+' sudah tersimpan di perangkat Anda dan bisa dibuka?\n\nOK = hapus data sekarang. Ini tidak bisa dibatalkan dari aplikasi.\nBatal = data tetap aman.'))return toast('Data tidak dihapus');
- const job={ids:P.ids,names:P.names};
- pgPending(job);
- try{
-  toast('Menghapus data '+nm+'…',3000);
-  pgApply(m);
-  pgFlag(true);
-  const t0=Date.now();while(syncing){if(Date.now()-t0>100000)throw new Error('Sinkron sebelumnya belum selesai');await nap(300)}
-  await syncGAS();
-  if(ST=='err')throw new Error(STM||'Gagal sinkron');
-  pgFlag(false);
- }catch(e){toast('Data sudah dihapus di perangkat ini, tapi belum terkirim ke server ('+friendly(e).slice(0,60)+'). Foto Drive belum dihapus. Tekan Sinkron sekarang di menu Data.',7000);draw();return}
- const r=await pgDrive(job);pgPending(job);
- toast('Data '+nm+' dihapus. '+r.nf+' foto dan '+r.nx+' file Excel dipindah ke Sampah Drive'+(r.fail?(', '+r.fail+' foto gagal/tidak ditemukan'):'')+(r.err?'. '+r.err.slice(0,60):''),7000);
- draw()}
+ const m=M,P=phScan(k,m);
+ await xl(k);
+ if(!P.ids.length)return;
+ const R=XLR;
+ if(!R||!R.ok||R.m!==m||R.k!==k){toast(R&&R.foto?'Sheet foto di Excel gagal dimuat, foto TIDAK dihapus. Coba unduh ulang.':'Unduhan belum berhasil, foto TIDAK dihapus',5500);return}
+ const ids=P.ids.filter(i=>R.emb.has(i));
+ if(!ids.length)return toast('Tidak ada foto yang masuk ke Excel, tidak ada yang dihapus',5000);
+ let n=0,err='';
+ try{for(let i=0;i<ids.length;i+=20){toast('Menghapus foto… '+i+' dari '+ids.length,2500);
+   const r=await gas({action:'delPhoto',ids:ids.slice(i,i+20)});
+   if(r.done&&r.done.length){phLepas(k,m,r.done);n+=r.done.length;obPrune();saveW(()=>{})}}}
+ catch(er){err=friendly(er).slice(0,120)}
+ draw();phInfoHapus(n,ids.length,P.ids.length-ids.length,err)}
 </script></body></html>
