@@ -455,7 +455,7 @@ ${Object.entries(g).map(([k,v])=>`<h2 style="margin:12px 0 8px">${k}</h2><div cl
 <div class="card adm-only"><div class="row"><h2>Inspeksi bulan ini (${l.length})</h2></div><div style="margin-top:10px"><button class="btn sm acc" data-xl="ins">Unduh Excel</button></div><div class="tw" style="margin-top:10px"><table><tr><th>Tgl</th><th>Kamar</th><th>Hasil</th><th>Temuan</th><th>Foto</th><th></th></tr>${l.map(x=>`<tr><td>${x.date.slice(8)}</td><td>${esc(x.room)}</td><td class="${x.bad.length?'bad':'ok'}">${x.bad.length?'Unacceptable':'Acceptable'}</td><td>${x.bad.map(i=>esc(SEED.chk[i].n)+((x.why||{})[i]?' <span class="sub">('+({k:'kotor',r:'rusak',kr:'kotor &amp; rusak'}[x.why[i]]||'')+')</span>':'')).join(', ')}</td><td>${(x.ph||[]).map((id,j)=>`<button type="button" class="btn sm" data-insphv="${id}">${j+1}</button>`).join(' ')||'–'}</td><td><button class="btn sm" data-del="${x.id}">Hapus</button></td></tr>`).join('')||'<tr><td colspan="6" class="sub">Belum ada inspeksi.</td></tr>'}</table></div></div>`},
 rep(){const k=repK,NM={gc:'General Cleaning',tl:'Toilet Umum',kt:'Penyiapan Kamar',pk:'Pembersihan Kamar (RA)',ins:'Inspeksi'};
 const rows=Object.keys(CALC).map(x=>{const c=CALC[x](M);return`<tr><td>${INFO[x][0]}</td><td>${INFO[x][1]}</td><td>${c.n}</td><td>${c.d}</td><td>${P(c.n,c.d)}</td><td>100%</td></tr>`}).join('');
-return`<div class="row"><div><p class="eyebrow">Housekeeping · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div><div class="card"><div class="row"><h2>Rekap KPI ${MU()}</h2><button class="btn acc" data-xl="all">Unduh semua (Excel)</button></div><div class="tw" style="margin-top:12px"><table><tr><th>Kode</th><th>Indikator</th><th>Numerator</th><th>Denominator</th><th>Pencapaian</th><th>Target</th></tr>${rows}</table></div><p class="sub">Satu file Excel berisi sheet Rekap + kelima laporan (termasuk Worksheet RA).</p></div><div class="tgl" style="justify-self:start;flex-wrap:wrap">${Object.keys(NM).map(x=>`<button data-rk="${x}" class="${x==k?'on':''}">${INFO[x][0]} · ${NM[x]}</button>`).join('')}</div>${RP[k](true)}`},
+return`<div class="row"><div><p class="eyebrow">Housekeeping · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div><div class="card"><div class="row"><h2>Rekap KPI ${MU()}</h2><button class="btn acc" data-xl="all">Unduh semua (Excel)</button></div>${typeof xlPurgeOpt=='function'?xlPurgeOpt():''}<div class="tw" style="margin-top:12px"><table><tr><th>Kode</th><th>Indikator</th><th>Numerator</th><th>Denominator</th><th>Pencapaian</th><th>Target</th></tr>${rows}</table></div><p class="sub">Satu file Excel berisi sheet Rekap + kelima laporan (termasuk Worksheet RA).</p></div><div class="tgl" style="justify-self:start;flex-wrap:wrap">${Object.keys(NM).map(x=>`<button data-rk="${x}" class="${x==k?'on':''}">${INFO[x][0]} · ${NM[x]}</button>`).join('')}</div>${RP[k](true)}`},
 data(){return`<div><p class="eyebrow">Cadangan & integrasi</p><h1>Data</h1></div><div class="card"><div class="row" style="justify-content:flex-start"><button class="btn acc" data-act="expj">Ekspor JSON (semua data)</button><button class="btn" data-act="expr">Ekspor rekap KPI (CSV)</button><label class="btn">Impor JSON<input type="file" id="imp" accept=".json" hidden></label><button class="btn" data-act="reset">Hapus semua</button></div>
 <p class="sub">Rekap CSV berisi numerator, denominator, dan persentase per KPI untuk bulan terpilih (${M}); siap diselaraskan dengan tabel kpi_results di HSIMS (HK-02 = toilet).</p></div>`}};
 
@@ -1249,7 +1249,7 @@ function mmFill(){const M_=$('#mmenu');if(!M_)return;const seen={};let h=`<div c
  M_.innerHTML=h+`<hr><button type="button" data-lo="1" style="color:var(--bad)">⎋ Keluar</button>`}
 function draw(){try{document.body.classList.toggle('pt',!isAdmin())}catch(e){}try{sessionStorage.setItem('hsims-view',JSON.stringify({page,M,D,tlDay,tlVw}))}catch(e){}if(!allowed(page)){const f=PAGES.find(([k])=>allowed(k));page=f?f[0]:'dash'}$('#nav').innerHTML=navH()+`<button data-lo="1" title="Keluar (${esc(authed()||'')})" style="color:var(--bad);font-weight:600">⎋ Keluar</button>`;view='in';mmFill();$('#app').innerHTML=V[page]();if(page=='ins')insApply();if(page=='sg2')ccImgs();if($('#qst'))qApply();if(page=='tl'&&!F)locNeed()}
 function refresh(){if(page=='kt'||page=='gc'||page=='tl'||page=='ins'){const k=page,b=$('#big');if(b){const c=CALC[k](M),v=c.d?c.n/c.d:null;b.textContent=P(c.n,c.d);b.className='big '+(v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad');b.nextElementSibling.firstElementChild.style.width=Math.min(100,v*100||0)+'%';$('#nd').textContent=`${c.n} dari ${c.d} · ${INFO[k][2]}`}}}
-const dl=async(n,t)=>{if(!DLC){try{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.href=u;a.download=n;a.style.display='none';document.body.append(a);a.click();/* jangan dihapus langsung: sebagian browser/WebView belum selesai mengambil file */setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},60000);toast('Mengunduh '+n,2500)}catch(er){console.error(er);toast('Gagal mengunduh file: '+String(er&&er.message||er).slice(0,70),5000)}return}try{await DLC.save({filename:n,data:t});toast('Tersimpan')}catch(e){if(!e||e.code!='declined')toast('Gagal menyimpan')}};
+const dl=async(n,t)=>{if(!DLC){try{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.href=u;a.download=n;a.style.display='none';document.body.append(a);a.click();/* jangan dihapus langsung: sebagian browser/WebView belum selesai mengambil file */setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},60000);toast('Mengunduh '+n,2500);return true}catch(er){console.error(er);toast('Gagal mengunduh file: '+String(er&&er.message||er).slice(0,70),5000);return false}}try{await DLC.save({filename:n,data:t});toast('Tersimpan');return true}catch(e){if(!e||e.code!='declined')toast('Gagal menyimpan');return false}};
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-go]');if(!t)return;const q=t.dataset;
 if(q.go){F=null;if(PF){ptStop();PF=null}page=q.go;M=TODAY.slice(0,7);D=TODAY;draw();scrollTo(0,0);return}
 if(q.v){view=q.v;draw();return}
@@ -1262,7 +1262,7 @@ if(q.tfs){submitTl();return}
 if(q.tdel){const r=S.tc.find(x=>x.id==q.tdel);if(r)return toast('Checklist yang sudah masuk terkunci dan tidak bisa dihapus.',3500);if(r&&!own(r))return toast('Hanya pemilik data atau admin yang bisa menghapus');if(r&&confirm('Hapus checklist ini?')){tombAdd('c:'+r.id);tombAdd('l:'+r.date+'|'+r.area+'|'+r.slot);S.tc=S.tc.filter(x=>x.id!=r.id);obDrop(e=>e.id==r.id);try{S.tl[r.date][r.area][r.slot-8]=0}catch(e){}save();draw()}return}
 if(q.gme){if(!isAdmin())return toast('Hanya admin yang bisa mengatur koordinat');geoOpen=true;navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{S.geo[q.gme]=[+p.coords.latitude.toFixed(7),+p.coords.longitude.toFixed(7)];save();const y=scrollY;draw();scrollTo(0,y);toast('Koordinat diperbarui')},()=>toast('Izin GPS ditolak'),{enableHighAccuracy:true,timeout:8000}):toast('GPS tidak tersedia');return}
 if(q.rk){repK=q.rk;draw();return}
-if(q.xl){xl(q.xl);return}
+if(q.xl){const pc=$('#xlpurge');if(q.xl=='all'&&pc&&pc.checked){xlPurge();return}xl(q.xl);return}
 if(q.m){if(q.m=='p'&&!isAdmin())return toast('Hanya admin yang bisa mengatur rencana');gcMode=q.m;draw();return}
 if(q.gc){const id=q.gc,w=+q.w,it=S.items.find(i=>i.id==id),r=((S.gc[M]=S.gc[M]||{})[id]=S.gc[M][id]||{p:[...it.p],a:[0,0,0,0,0]});r.p=r.p||[...it.p];r.a=r.a||[0,0,0,0,0];
  if(gcMode=='p'&&isAdmin()){if(r.p[w]&&r.a[w])return toast('Sudah selesai dan terkunci, tidak bisa dihapus dari rencana.',3000);r.p[w]=r.p[w]?0:1;if(!r.p[w])r.a[w]=0}else if(r.p[w]){phOpen(id,w);return}else return;save();const y=scrollY;draw();scrollTo(0,y);return}
@@ -1830,14 +1830,15 @@ function sCT(wb,nm){const ws=wb.addWorksheet(nm,mset()),nmA=c=>(SEED.areas.find(
  ws.views=[{state:'frozen',ySplit:4}]}
 
 let XLB=0;
-async function xl(k,silent){if(!window.ExcelJS)return silent===true?0:toast('Pustaka Excel belum termuat (perlu internet)');if(!silent){if(XLB)return toast('Excel sebelumnya masih disiapkan, mohon tunggu sebentar…',3000);XLB=1;toast('Menyiapkan Excel… mohon tunggu, jangan ditekan berulang',12000)}
+let XLR=null;
+async function xl(k,silent){if(!window.ExcelJS)return silent===true?0:toast('Pustaka Excel belum termuat (perlu internet)');if(silent===true&&S.purged&&S.purged[M])return true;if(k=='all'&&!silent)XLR=null;if(!silent){if(XLB)return toast('Excel sebelumnya masih disiapkan, mohon tunggu sebentar…',3000);XLB=1;toast('Menyiapkan Excel… mohon tunggu, jangan ditekan berulang',12000)}
  try{const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI Housekeeping';wb.created=new Date();const ms=MS[+M.slice(5)-1],B={gc:sGC,tl:sTL,ct:sCT,kt:sKT,pk:sPK,ins:sIN};
   if(k=='all'){sRK(wb,'Rekap');const T={gc:'GC',tl:'Toilet',ct:'Checklist Toilet',kt:'Kamar',pk:'Worksheet RA',ins:'Inspeksi'};Object.keys(B).forEach(x=>B[x](wb,T[x]+' '+ms))}else if(k=='rk')sRK(wb,'Rekap '+ms);else B[k](wb,ms);
   let fotoGagal=0;if(k=='gc'||k=='all'){try{await sFoto(wb,'Foto '+ms)}catch(e){fotoGagal=1;console.error('sFoto',e)}}
   if(k=='ins'||k=='all'){try{const l=insList(M).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);await phSheet(wb,'Foto Inspeksi '+ms,'FOTO INSPEKSI VACANT CLEAN – '+ms.toUpperCase()+' '+M.slice(0,4),['No','Tanggal','Kamar','Hasil'],l.map(x=>({cols:[x.date.split('-').reverse().join('/'),x.room,x.bad.length?'Unacceptable':'Acceptable'],ids:(x.ph||[]).map(i=>i.id||i)})))}catch(e){fotoGagal=1;console.error('phSheet',e)}}
   const buf=await wb.xlsx.writeBuffer();if(fotoGagal&&silent!==true)toast('Excel dibuat, tapi sheet foto gagal dimuat (cek internet)',4500);
   const NM={all:'Laporan-Lengkap',rk:'Rekap',gc:'General-Cleaning',tl:'Toilet-Umum',ct:'Checklist-Toilet',kt:'Penyiapan-Kamar',pk:'Worksheet-RA',ins:'Inspeksi-Vacant-Clean'},fn='KPI-'+NM[k]+'-'+M+'.xlsx';
-  if(!silent){dl(fn,buf);XLB=0}
+  if(!silent){const dp=dl(fn,buf);XLB=0;if(k=='all'){const dok=await dp;XLR={ok:dok===true&&!fotoGagal,foto:!!fotoGagal,m:M}}}
   if(k=='all'){if(silent!==true)await xlSep(false);return}
   return await upDrive(fn,buf,silent===true)}catch(e){console.error(e);if(silent!==true)toast('Gagal membuat Excel: '+String(e&&e.message||e).slice(0,80),5000)}finally{if(!silent)XLB=0}}
 
@@ -1903,9 +1904,10 @@ const CK='hsims-kpi-cfg',BK='hsims-kpi-base',FN='hsims-kpi-hk.json',API='https:/
 let C={};try{C=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
 const saveC=()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}};
 const CID=()=>(C.cid||CID0||'').trim(),SCOPE=()=>API+(C.full?'/auth/drive':'/auth/drive.file');
-const GAS_URL0='https://script.google.com/macros/s/AKfycbwDs-VOeQjyVDfgm35QmHbJ7KkyTrmTbuPe4xrwhciPdsr3a3tIclegIIYtkKc0A_Cz0g/exec',GAS_KEY0='umUljRehfag4xIf8Kl-n2YdK';
+const GAS_URL0='https://script.google.com/macros/s/AKfycbzDVVGtL4sO9m1hB7QTZgwLVw0gpgI0a-Z8kV3RPUt-DQixlTuCWugCF5D9J4Qgq-OV9A/exec',GAS_KEY0='umUljRehfag4xIf8Kl-n2YdK';
 const gUrl=()=>(C.url||GAS_URL0||'').trim(),gKey=()=>(C.key||GAS_KEY0||'').trim();
 const GAS=()=>!!(gUrl()&&gKey()),ON=()=>GAS()||!!CID();
+var PURGE=(()=>{try{return !!localStorage.getItem('hsims-purge-sync')}catch(e){return false}})();
 let TOK=null,TEXP=0,ST='off',STM='',syncing=false,again=false,timer=null;
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),isO=x=>x&&typeof x=='object',hasId=a=>a.every(x=>isO(x)&&x.id!==undefined);
 const stable=x=>Array.isArray(x)?x.map(stable):isO(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
@@ -1948,7 +1950,7 @@ function guardMerge(L,R,M){try{
  M.tc=M.tc||[];M.tl=M.tl||{};
  const have=new Set(M.tc.map(x=>x&&x.id));
  [L,R].forEach(s=>((s&&s.tc)||[]).forEach(x=>{if(x&&x.id!==undefined&&!have.has(x.id)&&!T['c:'+x.id]){M.tc.push(JSON.parse(JSON.stringify(x)));have.add(x.id)}}));
- const set=(d,a,i)=>{if(i<0||i>13)return;const r=(M.tl[d]=M.tl[d]||{});if(!Array.isArray(r[a]))r[a]=Array(14).fill(0);r[a][i]=1};
+ const set=(d,a,i)=>{if(i<0||i>13)return;if(T['lm:'+String(d).slice(0,7)])return;const r=(M.tl[d]=M.tl[d]||{});if(!Array.isArray(r[a]))r[a]=Array(14).fill(0);r[a][i]=1};
  [L,R].forEach(s=>{const t=(s&&s.tl)||{};for(const d in t)for(const a in t[d])(t[d][a]||[]).forEach((v,i)=>{if(v)set(d,a,i)})});
  /* perbaikan centang dari entri hanya untuk HARI INI; data tanggal lama tidak diubah diam-diam karena masuk angka KPI */
  M.tc.forEach(x=>{if(x&&x.date&&x.date>=TODAY&&x.area&&x.slot>=8)set(x.date,x.area,x.slot-8)}); /* entri checklist yang masih ada = bukti terisi; penghapusan sengaja lewat tombol Hapus (membuang entrinya) */
@@ -2075,12 +2077,12 @@ async function syncGAS(ia){
    if(n==0&&GVER!=null&&GBASE){norm();const sent=obApply(),after=JSON.stringify(S);
     /* tanpa perubahan lokal: tanya versi saja (ringan). Kalau sama dengan sinkron terakhir, selesai tanpa mengunduh seluruh data */
     if(after===JSON.stringify(GBASE)&&!NOVER){try{const v=await gas({action:'ver'});if(v.version===GVER){obSent(sent);done=true;setSt('ok',new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));break}}catch(e){if(/tidak dikenal/i.test(String(e&&e.message)))NOVER=true;else throw e}}
-    if(after!==JSON.stringify(GBASE)){const p=await gas({action:'put',version:GVER,data:S});
+    if(after!==JSON.stringify(GBASE)){const p=await gas({action:'put',version:GVER,data:S,purge:PURGE});
      if(p.ok){GVER=p.version;pushed=true;PREV=_cl(S);GBASE=JSON.parse(after);LP=GBASE;obSent(sent);try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BK,after)}catch(e){}done=true;setSt('ok',new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));break}
      GVER=null;if(p.error!=='conflict')throw new Error(p.error||'Gagal menyimpan');continue}}
    const g=await gas({action:'get'}),rem=g.data;
    const remTxt=rem?JSON.stringify(rem):'';const L0=_cl(S);S=rem?m3(GBASE||{},S,rem):S;norm();guardMerge(L0,rem,S);guardAll(L0,rem,S);PREV=_cl(S);const sent=obApply();const after=JSON.stringify(S);
-   GVER=g.version;if(!rem||after!==remTxt){const p=await gas({action:'put',version:g.version,data:S});if(p.error==='conflict')continue;pushed=true;GVER=p.version}
+   GVER=g.version;if(!rem||after!==remTxt){const p=await gas({action:'put',version:g.version,data:S,purge:PURGE});if(p.error==='conflict')continue;pushed=true;GVER=p.version}
    GBASE=JSON.parse(after);if(pushed)LP=GBASE;obSent(sent);
    /* S bisa sudah bertambah isian baru selama menunggu server, jadi simpan S terbaru */
    try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BK,after)}catch(e){}
@@ -2656,7 +2658,19 @@ ${(()=>{const c=pkCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><d
 <div class="f" style="margin-top:12px"><label style="flex:1 1 320px">Catatan<input data-pk="cat" value="${esc(PK.cat)}" style="width:100%"></label></div>
 <div style="margin-top:14px"><button class="btn acc" data-pkj="start">▶ Start</button></div>
 <h2 style="margin-top:16px">Sedang dikerjakan</h2><div id="pkrun">${pkRun()}</div></div>
-<div class="card"><div class="row"><h2>Worksheet RA ${MU()} (${L.length})</h2><button class="btn sm acc" data-pkxl="1">Unduh Excel</button></div><div class="tw" style="margin-top:10px">${pkTbl(L,adm)}</div></div>`};
+${pkDay(adm)}`};
+const PKV={lt:null,d:''};
+function pkDay(adm){
+ const wards=Object.keys(KROOMS).filter(u=>/^Ward \d+$/.test(u)),d=adm&&PKV.d?PKV.d:TODAY,lt=PKV.lt===null?(PK.lt||''):PKV.lt,lb=u=>u.slice(5);
+ const all=(((S.pk||{})[d.slice(0,7)])||[]).filter(x=>x.date==d).sort((a,b)=>String(b.wm||'').localeCompare(String(a.wm||''))),cnt=u=>all.filter(x=>x.lt==u).length;
+ const L=lt?all.filter(x=>x.lt==lt):all,run=(S.pkj||[]).filter(j=>j.date==d&&(!lt||j.lt==lt)).length,ok=L.filter(x=>pkHas(x)&&pkOk(x)).length,tot=L.filter(pkHas).length;
+ const ttl=lt?lb(lt)?'Ward '+lb(lt):lt:'Semua ward',tg=d.split('-').reverse().join('/');
+ return`<div class="card"><div class="row"><div><h2>Hasil kerja ${esc(ttl)} · ${d==TODAY?'hari ini':tg}</h2><div class="sub">Tampilan per hari per area. Besok otomatis mulai dari kosong.</div></div>${adm?`<span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="date" data-pkvd="1" value="${esc(d)}"><button class="btn sm acc" data-pkxl="1">Unduh Excel (bulan ${MU()})</button></span>`:''}</div>
+<div class="tgl" style="flex-wrap:wrap;margin-top:10px"><button type="button" data-pkvl="" class="${lt?'':'on'}">Semua · ${all.length}</button>${wards.map(u=>`<button type="button" data-pkvl="${esc(u)}" class="${lt==u?'on':''}">${esc(lb(u))} · ${cnt(u)}</button>`).join('')}</div>
+<div class="grid" style="margin-top:10px"><div class="card"><div class="sub">Kamar selesai</div><div class="big">${L.length}</div></div><div class="card"><div class="sub">Sedang dikerjakan</div><div class="big">${run}</div></div><div class="card"><div class="sub">Sesuai standar waktu (VD → VC)</div><div class="big">${tot?ok+' / '+tot:'–'}</div></div></div>
+<div class="tw" style="margin-top:10px">${pkTbl(L,adm)}</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pkvl]');if(!b)return;PKV.lt=b.dataset.pkvl;const y=scrollY;draw();scrollTo(0,y)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pkvd){PKV.d=t.value||'';const y=scrollY;draw();scrollTo(0,y)}});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;if(!k||!(k in PK))return;PK[k]=t.value;if(k=='room'){PK.cls='';pkSync()}});
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;
  if(k&&k in PK){PK[k]=t.value;if(k=='st'||k=='cls')pkSync();return}
@@ -3133,4 +3147,69 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-hf]'
  }catch(er){toast('Gagal menghapus: '+friendly(er).slice(0,70),5000)}
  b.disabled=false;draw()});
 {const _abs=V.abs;V.abs=()=>_abs()+hfBtn('ab')}
+/* ===== Laporan > Unduh semua: opsi "Hapus data bulan ini setelah diunduh" (aplikasi + foto & file Excel di Google Drive) ===== */
+const PG_EXL=['Laporan-Lengkap','Rekap','General-Cleaning','Toilet-Umum','Checklist-Toilet','Penyiapan-Kamar','Worksheet-RA','Inspeksi-Vacant-Clean'];
+const pgIn=(x,m)=>!!x&&String(x.date||'').startsWith(m);
+function xlPurgeOpt(){
+ if(!isAdmin()||!GAS())return'';
+ if(M>=TODAY.slice(0,7))return'<p class="sub" style="margin-top:10px">Opsi hapus data setelah unduh hanya tersedia untuk bulan yang sudah lewat.</p>';
+ return`<label class="sub" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="xlpurge" style="margin-top:3px"><span><b style="color:var(--bad)">Hapus data bulan ini setelah diunduh</b>: data di aplikasi, foto, dan file Excel bulan ini di Google Drive ikut dihapus. Berlaku untuk tombol "Unduh semua (Excel)".</span></label>`}
+function pgScan(m){
+ const ids=new Set(),add=v=>{if(v&&typeof v=='string')ids.add(v)};
+ const gc=((S.gc||{})[m])||{};
+ Object.values(gc).forEach(r=>Object.values((r&&r.ph)||{}).forEach(p=>{if(p)['b','g','a'].forEach(k=>add(p[k]))}));
+ const ins=(S.ins||[]).filter(x=>pgIn(x,m)),tc=(S.tc||[]).filter(x=>pgIn(x,m)),kj=(S.kj||[]).filter(x=>pgIn(x,m));
+ ins.forEach(x=>(x.ph||[]).forEach(i=>add(i&&i.id||i)));
+ const idsTc=new Set();tc.forEach(x=>(x.ph||[]).forEach(i=>{add(i);if(i)idsTc.add(i)}));
+ return{ids:[...ids],nTcFoto:idsTc.size,nGc:Object.keys(gc).length,nIns:ins.length,nTc:tc.length,nKj:kj.length,
+  nPk:(((S.pk||{})[m])||[]).length,names:PG_EXL.map(n=>'KPI-'+n+'-'+m+'.xlsx')}}
+function pgApply(m){
+ S.tomb=S.tomb||{};
+ Object.keys(S.tl||{}).filter(d=>d.startsWith(m)).forEach(d=>delete S.tl[d]);
+ tombAdd('lm:'+m);
+ (S.tc||[]).filter(x=>pgIn(x,m)).forEach(x=>tombAdd('c:'+x.id));
+ S.tc=(S.tc||[]).filter(x=>!pgIn(x,m));
+ S.ins=(S.ins||[]).filter(x=>!pgIn(x,m));
+ S.kj=(S.kj||[]).filter(x=>!pgIn(x,m));
+ if(S.gc)delete S.gc[m];if(S.kt)delete S.kt[m];if(S.pk)delete S.pk[m];
+ S.purged=S.purged||{};S.purged[m]=Date.now();
+ try{obDrop(e=>pgIn(e,m))}catch(e){}
+ save()}
+const pgFlag=v=>{PURGE=v;try{v?localStorage.setItem('hsims-purge-sync','1'):localStorage.removeItem('hsims-purge-sync')}catch(e){}};
+async function pgDrive(job){
+ let fail=0,nf=0,nx=0;const left=[];
+ try{for(let i=0;i<job.ids.length;i+=20){const part=job.ids.slice(i,i+20);toast('Menghapus foto di Drive… '+i+' dari '+job.ids.length,2500);
+   try{const r=await gas({action:'delPhoto',ids:part}),dn=new Set(r.done||[]);nf+=dn.size;part.forEach(x=>{if(dn.has(x)){PHC.delete(x);SHC.delete(x)}else{fail++;left.push(x)}})}
+   catch(e){fail+=part.length;left.push(...part);if(/belum diperbarui/.test(String(e&&e.message)))throw e}}}
+ catch(e){job.err=friendly(e)}
+ let namesLeft=[];
+ if(job.names.length){try{const r=await gas({action:'delFile',names:job.names});nx=(r.done||[]).length}catch(e){namesLeft=job.names;job.err=job.err||friendly(e)}}
+ job.ids=left;job.names=namesLeft;
+ return{nf,nx,fail,err:job.err}}
+function pgPending(job){try{if(job&&(job.ids.length||job.names.length))localStorage.setItem('hsims-purge-pending',JSON.stringify({ids:job.ids,names:job.names}));else localStorage.removeItem('hsims-purge-pending')}catch(e){}}
+async function xlPurge(){
+ if(!isAdmin())return toast('Hanya admin yang bisa menghapus data');
+ if(!GAS())return toast('Drive belum tersambung');
+ const m=M;if(m>=TODAY.slice(0,7))return toast('Hanya bulan yang sudah lewat yang bisa dihapus');
+ if(XLB||SVBUSY)return toast('Masih ada proses berjalan, tunggu sebentar',3000);
+ if(ST=='err'||ST=='exp')return toast('Sinkron ke Drive sedang bermasalah. Perbaiki dulu supaya data aman.',4500);
+ const P=pgScan(m),nm=MN[+m.slice(5)-1]+' '+m.slice(0,4);
+ if(!confirm('HAPUS DATA '+nm.toUpperCase()+' setelah Excel diunduh?\n\nDihapus dari aplikasi:\n• General Cleaning: '+P.nGc+' item\n• Toilet umum: '+P.nTc+' checklist\n• Penyiapan kamar: '+P.nKj+' pengerjaan\n• Inspeksi vacant clean: '+P.nIns+'\n• Worksheet RA: '+P.nPk+'\n\nDi Google Drive (dipindah ke Sampah):\n• '+P.ids.length+' foto\n• file Excel bulan ini\n\n'+(P.nTcFoto?'Perhatian: '+P.nTcFoto+' foto toilet umum tidak termuat di file Excel.\n\n':'')+'Lanjut unduh Excel dulu?'))return;
+ await xl('all');
+ if(!XLR||!XLR.ok||XLR.m!==m||M!==m){toast(XLR&&XLR.foto?'Sheet foto di Excel gagal dimuat, data TIDAK dihapus. Coba unduh ulang.':'Unduhan belum berhasil, data TIDAK dihapus',5500);return}
+ if(!confirm('File Excel '+nm+' sudah tersimpan di perangkat Anda dan bisa dibuka?\n\nOK = hapus data sekarang. Ini tidak bisa dibatalkan dari aplikasi.\nBatal = data tetap aman.'))return toast('Data tidak dihapus');
+ const job={ids:P.ids,names:P.names};
+ pgPending(job);
+ try{
+  toast('Menghapus data '+nm+'…',3000);
+  pgApply(m);
+  pgFlag(true);
+  const t0=Date.now();while(syncing){if(Date.now()-t0>100000)throw new Error('Sinkron sebelumnya belum selesai');await nap(300)}
+  await syncGAS();
+  if(ST=='err')throw new Error(STM||'Gagal sinkron');
+  pgFlag(false);
+ }catch(e){toast('Data sudah dihapus di perangkat ini, tapi belum terkirim ke server ('+friendly(e).slice(0,60)+'). Foto Drive belum dihapus. Tekan Sinkron sekarang di menu Data.',7000);draw();return}
+ const r=await pgDrive(job);pgPending(job);
+ toast('Data '+nm+' dihapus. '+r.nf+' foto dan '+r.nx+' file Excel dipindah ke Sampah Drive'+(r.fail?(', '+r.fail+' foto gagal/tidak ditemukan'):'')+(r.err?'. '+r.err.slice(0,60):''),7000);
+ draw()}
 </script></body></html>
