@@ -3222,21 +3222,13 @@ async function xlPhotoPurge(k){
  catch(er){err=friendly(er).slice(0,120)}
  draw();phInfoHapus(n,ids.length,P.ids.length-ids.length,err)}
 
-/* ===== Menu Unduh Semua: semua file laporan dalam satu ZIP ===== */
+/* ===== Menu Unduh Semua: semua file laporan Excel ===== */
 const tglID=d=>+d.slice(8)+' '+MN[+d.slice(5,7)-1]+' '+d.slice(0,4);
 const allPer=()=>{const a=M+'-01',e=M+'-'+pd(dim(M));return[a,M==TODAY.slice(0,7)?TODAY:e]};
 V.all=()=>{const[a,b]=allPer();return`<div class="row"><div><p class="eyebrow">RSPI Bintaro Jaya</p><h1>Unduh Semua Laporan</h1></div>${mbar()}</div>
-<div class="card"><h2>Periode: ${tglID(a)} – ${tglID(b)}</h2><p class="sub">Housekeeping, Food Service, Security dan Training menjadi satu file ZIP. Sebagian file (misalnya Security dan Food Service) juga memuat sheet bulan-bulan sebelumnya di tahun ${M.slice(0,4)}.</p>
+<div class="card"><h2>Periode: ${tglID(a)} – ${tglID(b)}</h2><p class="sub">Housekeeping, Food Service, Security dan Training diunduh langsung sebagai file Excel (satu per satu). Jika browser bertanya, izinkan unduhan banyak file. Sebagian file (misalnya Security dan Food Service) juga memuat sheet bulan-bulan sebelumnya di tahun ${M.slice(0,4)}.</p>
 <label class="sub" style="display:flex;gap:8px;margin:12px 0"><input type="checkbox" id="allft" checked> Sertakan foto &amp; tanda tangan (lebih lama, jangan tutup halaman)</label>
 <button class="btn acc" data-allzip="1" style="width:100%">⬇ Unduh semua laporan</button><p class="sub" id="allst" role="status" style="margin:10px 0 0"></p></div>`};
-const CRCT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
-function zipStore(files){const te=new TextEncoder(),parts=[],dir=[];let off=0,dlen=0;
- const head=a=>{const u=new Uint8Array(a.reduce((t,x)=>t+x[1],0)),v=new DataView(u.buffer);let p=0;a.forEach(([n,l])=>{l==2?v.setUint16(p,n,true):v.setUint32(p,n,true);p+=l});return u};
- for(const[name,data]of files){const nm=te.encode(name),d=new Uint8Array(data);let c=-1;for(let i=0;i<d.length;i++)c=CRCT[(c^d[i])&255]^(c>>>8);c=(c^-1)>>>0;
-  const com=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[c,4],[d.length,4],[d.length,4],[nm.length,2],[0,2]];
-  const lh=head([[0x04034b50,4],...com]),ch=head([[0x02014b50,4],[20,2],...com,[0,2],[0,2],[0,2],[0,4],[off,4]]);
-  parts.push(lh,nm,d);dir.push(ch,nm);off+=lh.length+nm.length+d.length;dlen+=ch.length+nm.length}
- return new Blob([...parts,...dir,head([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[dlen,4],[off,4],[0,2]])],{type:'application/zip'})}
 let ALLBUSY=false;
 async function allZip(foto){const say=t=>{const e=$('#allst');if(e)e.textContent=t};
  if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');
@@ -3251,11 +3243,12 @@ async function allZip(foto){const say=t=>{const e=$('#allst');if(e)e.textContent
   await coba(async()=>{const[ok,t]=await vxAll();gagal+=t-ok});
   if(trRows().length)await coba(async()=>{const[n,buf]=await trBuild('rek','all');tambah(n,buf)});
   if(!files.size)return say('Tidak ada file yang berhasil dibuat.');
-  const per=tglID(a)+' – '+tglID(b),list=[...files];
-  list.push(['BACA-SAYA.txt',new TextEncoder().encode('Laporan periode: '+per+'\r\nDibuat: '+new Date().toLocaleString('id-ID')+'\r\nFoto & tanda tangan: '+(foto?'disertakan':'tidak disertakan')+(gagal?'\r\nGagal dibuat: '+gagal+' file':'')+'\r\n\r\n'+[...files.keys()].join('\r\n'))]);
-  const zip=zipStore(list),fn='Semua-Laporan_'+a+'_sd_'+b+'.zip';
-  if(DLC)await DLC.save({filename:fn,data:zip});else{const l=document.createElement('a'),u=URL.createObjectURL(zip);l.href=u;l.download=fn;document.body.append(l);l.click();setTimeout(()=>{l.remove();URL.revokeObjectURL(u)},60000)}
-  say('Selesai: '+files.size+' file, periode '+per+(gagal?'. '+gagal+' file gagal dibuat.':'.'))}
+  const per=tglID(a)+' – '+tglID(b);let n0=0;
+  for(const[fn,data]of files){say('Mengunduh '+(++n0)+' dari '+files.size+': '+fn);
+   if(DLC)await DLC.save({filename:fn,data:new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});
+   else{const l=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));l.href=u;l.download=fn;document.body.append(l);l.click();setTimeout(()=>{l.remove();URL.revokeObjectURL(u)},60000)}
+   await new Promise(r=>setTimeout(r,800))}
+  say('Selesai: '+files.size+' file Excel, periode '+per+(gagal?'. '+gagal+' file gagal dibuat.':'.'))}
  catch(e){console.error(e);say('Gagal: '+String(e&&e.message||e).slice(0,100))}
  finally{[upDrive,phAll,phSheet,sFoto]=keep;window.NOFOTO=false;xlBusy=false;ALLBUSY=false;M=mon}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-allzip]'))allZip($('#allft').checked)});
