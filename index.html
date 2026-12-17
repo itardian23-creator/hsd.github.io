@@ -458,7 +458,7 @@ ${Object.entries(g).map(([k,v])=>`<h2 style="margin:12px 0 8px">${k}</h2><div cl
 rep(){const k=repK,NM={gc:'General Cleaning',tl:'Toilet Umum',kt:'Penyiapan Kamar',pk:'Pembersihan Kamar (RA)',ins:'Inspeksi'};
 const rows=Object.keys(CALC).map(x=>{const c=CALC[x](M);return`<tr><td>${INFO[x][0]}</td><td>${INFO[x][1]}</td><td>${c.n}</td><td>${c.d}</td><td>${P(c.n,c.d)}</td><td>100%</td></tr>`}).join('');
 return`<div class="row"><div><p class="eyebrow">Housekeeping · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div><div class="card"><div class="row"><h2>Rekap KPI ${MU()}</h2><button class="btn acc" data-xl="all">Unduh semua (Excel)</button></div>${typeof xlPhOpt=='function'?xlPhOpt('all'):''}<div class="tw" style="margin-top:12px"><table><tr><th>Kode</th><th>Indikator</th><th>Numerator</th><th>Denominator</th><th>Pencapaian</th><th>Target</th></tr>${rows}</table></div><p class="sub">Satu file Excel berisi sheet Rekap + kelima laporan (termasuk Worksheet RA).</p></div><div class="tgl" style="justify-self:start;flex-wrap:wrap">${Object.keys(NM).map(x=>`<button data-rk="${x}" class="${x==k?'on':''}">${INFO[x][0]} · ${NM[x]}</button>`).join('')}</div>${RP[k](true)}`},
-data(){return`<div><p class="eyebrow">Cadangan & integrasi</p><h1>Data</h1></div><div class="card"><div class="row" style="justify-content:flex-start"><button class="btn acc" data-act="expj">Ekspor JSON (semua data)</button><button class="btn" data-act="expr">Ekspor rekap KPI (CSV)</button><label class="btn">Impor JSON<input type="file" id="imp" accept=".json" hidden></label><button class="btn" data-act="reset">Hapus semua</button></div>
+data(){return`<div><p class="eyebrow">Cadangan & integrasi</p><h1>Data</h1></div><div class="card"><div class="row" style="justify-content:flex-start"><button class="btn acc" data-act="expj">Ekspor JSON (semua data)</button><button class="btn" data-act="expr">Ekspor rekap KPI (CSV)</button><label class="btn">Impor cadangan (Excel / JSON)<input type="file" id="imp" accept=".json,.xlsx" hidden></label><button class="btn" data-act="reset">Hapus semua</button></div>
 <p class="sub">Rekap CSV berisi numerator, denominator, dan persentase per KPI untuk bulan terpilih (${M}); siap diselaraskan dengan tabel kpi_results di HSIMS (HK-02 = toilet).</p></div>`}};
 
 /* ===== Vendor Sodexo (FB) & CSI Security (SG) + Skor SLA (dari HSIMS v2.1) ===== */
@@ -643,7 +643,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-vl]'
   if(L.req.some(n=>!o[n]))return toast('Lengkapi kolom wajib: '+L.req.map(n=>L.f.find(f=>f[0]==n)[1]).join(', '));
   o.ts=nowS();o.o=authed();if(L.pre)L.pre(o);o.ok=L.ok(o)?1:0;if(isHsd()&&c.startsWith('FB')&&/^\d{4}-\d\d-\d\d/.test(o.tgl||'')){D=o.tgl.slice(0,10);M=D.slice(0,7)}const LL=(((S.vl=S.vl||{})[M]=S.vl[M]||{})[c]=S.vl[M][c]||[]);if(dupRow(LL,o,10))return toast('Baris yang sama baru saja ditambahkan');LL.push(o);const y=scrollY;draw();scrollTo(0,y);saveW(()=>toast('Baris ditambahkan'));return}
  if(d){const[c,i]=d.dataset.vld.split('|');return toast('Data yang sudah terkirim terkunci dan tidak bisa diubah atau dihapus.');if(!own((logOf(c)||[])[+i]))return toast('Hanya pemilik data atau admin yang bisa menghapus');if(confirm('Hapus baris ini?')){logOf(c).splice(+i,1);save();const y=scrollY;draw();scrollTo(0,y)}return}
- if(x){if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');if(x.disabled)return;x.disabled=true;toast('Menyiapkan Excel…',2500);try{const c=x.dataset.vle,lite=c=='SG-03'&&!x.dataset.full,[fn,buf]=await vBuild('le',c,lite);await dl(fn,buf);if(GAS()&&!lite)upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}finally{x.disabled=false}}});
+ if(x){if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');if(x.disabled)return;x.disabled=true;toast('Menyiapkan Excel…',2500);try{const c=x.dataset.vle,lite=false,[fn,buf]=await vBuild('le',c,lite);await dl(fn,buf);if(GAS()&&!lite)upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}finally{x.disabled=false}}});
 
 /* ===== Laporan per vendor ===== */
 let repV='Provices';const repX={Sodexo:'FB-01',CSI:'SG-01'};
@@ -657,7 +657,7 @@ V.rep=()=>{const tabs=`<div class="tgl" style="justify-self:start;flex-wrap:wrap
  return`<div class="row"><div><p class="eyebrow">${VP[repV][1]} · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div>${tabs}
 <div class="card"><div class="row"><h2>Rekap KPI ${MU()}</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" data-vrx="1">Unduh rekap (Excel)</button>${repV=='Sodexo'?'<button class="btn acc" data-fball="1">Unduh 6 file KPI Sodexo</button>':''}</span></div><div class="tw" style="margin-top:12px"><table><tr><th>Kode</th><th>Indikator</th><th>Numerator</th><th>Denominator</th><th>Pencapaian</th><th>Target</th><th>Bobot</th><th>Skor</th></tr>${rk}<tr><td colspan="7"><b>Skor vendor ${repV}</b></td><td><b class="${rt[1]}">${f1(s)} (${rt[0]})</b></td></tr></table></div></div>
 <div class="tgl" style="justify-self:start;flex-wrap:wrap">${ks.map(z=>`<button data-rkv="${z[0]}" class="${z[0]==k[0]?'on':''}">${z[0]} · ${esc(z[1].split(' (')[0].slice(0,26))}</button>`).join('')}</div>
-<div class="card"><div class="row"><div><h2>${esc(k[1].toUpperCase())} BULAN ${MU()}</h2><div class="sub">Target ${vtg(k)} · ${esc(k[6])}</div></div></div><div style="margin-top:10px">${L?`<button class="btn acc" data-vle="${k[0]}">Unduh Excel</button>${k[0]=='SG-03'?' <button class="btn" data-vle="SG-03" data-full="1">Unduh + TTD &amp; foto (lama)</button>':''}`:`<button class="btn acc" data-xe="${k[0]}">Unduh Excel</button>`}</div>
+<div class="card"><div class="row"><div><h2>${esc(k[1].toUpperCase())} BULAN ${MU()}</h2><div class="sub">Target ${vtg(k)} · ${esc(k[6])}</div></div></div><div style="margin-top:10px">${L?`<button class="btn acc" data-vle="${k[0]}">Unduh Excel</button>`:`<button class="btn acc" data-xe="${k[0]}">Unduh Excel</button>`}</div>
 ${L?`<div class="tw" style="margin-top:12px"><table><tr>${L.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${rows.slice(-200).map((x,j)=>`<tr>${L.row(x,Math.max(0,rows.length-200)+j).map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${L.h.length}" class="sub">Belum ada log bulan ini. Isi di menu ${repV=='CSI'?'CSI':'Sodexo'} › ${k[0]}.</td></tr>`}</table></div>`
  :`<div class="tw" style="margin-top:12px"><table><tr><th>Bulan</th><th>Numerator / Kejadian</th><th>Denominator</th><th>Pencapaian</th><th>Status</th></tr>${ymon().map((m,i)=>{const x=vv(k,m),[n,d]=vnd(k,m),st=vst(k,x);return`<tr><td>${MN[i]}</td><td>${n}</td><td>${d}</td><td>${pv(k)(x)}</td><td class="${st[1]}">${st[0]}</td></tr>`}).join('')}</table></div><p class="sub">Tombol Unduh Excel menghasilkan file dengan format sheet asli. Isi datanya di menu KPI ini.</p>`}</div>`};
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-rv],[data-rkv],[data-vrx]');if(!a)return;
@@ -1114,7 +1114,7 @@ function rnForm(){const all=logOf('SG-03')||[],n0=HV.rn=='m'?0:Math.max(0,all.le
 <div style="margin-top:12px"><b style="font-size:13px">FOTO VALIDASI PERAWAT</b> <span class="sub">(opsional · maks. 5 foto · ${np}/5)</span><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${RN.nw.map((u,j)=>`<div style="position:relative"><img src="${u}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px"><button class="btn sm" data-rnrm="${j}" style="position:absolute;top:2px;right:2px;padding:0 7px">×</button></div>`).join('')}${np<5?`<label class="btn" style="width:84px;height:84px;display:grid;place-items:center;cursor:pointer;text-align:center;font-size:12px">+ Foto<input type="file" accept="image/*" multiple hidden data-rnf="1"></label>`:''}</div></div>
 <div style="margin-top:14px"><b style="font-size:13px">TANDA TANGAN PERAWAT</b> <span class="sub">(wajib)</span><div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">${RN.sig?`<img src="${RN.sig}" alt="" style="height:84px;background:#fff;border-radius:10px;border:1px solid var(--line)"><button type="button" class="btn sm" data-rnsig="1">Ulangi</button>`:`<button type="button" class="btn" data-rnsig="1">✍ Tanda tangan</button>`}</div></div>
 <p class="sub" id="rnq" style="margin:10px 0 0">${rnqText()}</p><p class="sub" id="rnmsg" style="margin:10px 0 0"></p><div style="margin-top:8px"><button class="btn acc" data-rnsave="1" style="width:100%">Kirim patroli</button></div>
-<div class="adm-only"><h2 style="margin-top:16px">${HV.rn=='m'?'Patroli '+MN[+M.slice(5)-1]+' '+M.slice(0,4)+' ('+all.length+')':'Terakhir dikirim'}</h2>${hvTog('rn',['t','Terakhir'],['m','Per bulan'])}<div style="margin-top:10px"><button class="btn sm acc" data-vle="SG-03">Unduh Excel</button> <button class="btn sm" data-vle="SG-03" data-full="1">Unduh + TTD &amp; foto (lama)</button></div><div class="tw" style="margin-top:10px"><table><tr><th>Waktu</th><th>Area</th><th>Patroli</th><th>Petugas</th><th>Perawat</th><th>Tindak lanjut</th><th>Foto</th><th>TTD</th></tr>${L.map(([x,ix])=>`<tr><td>${esc((x.ts||'').slice(5,16))}</td><td>${esc(x.area)}</td><td>${esc(x.waktu)}</td><td>${esc(x.petugas)}</td><td>${esc(x.perawat)}</td><td style="white-space:normal">${esc(x.tl)}</td><td>${(x.ph||[]).length}</td><td>${x.sig?`<button type="button" class="btn sm" data-insphv="${x.sig}">Lihat</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="8" class="sub">Belum ada patroli bulan ini.</td></tr>'}</table></div></div>${hfBtn('rn')}</div>`}
+<div class="adm-only"><h2 style="margin-top:16px">${HV.rn=='m'?'Patroli '+MN[+M.slice(5)-1]+' '+M.slice(0,4)+' ('+all.length+')':'Terakhir dikirim'}</h2>${hvTog('rn',['t','Terakhir'],['m','Per bulan'])}<div style="margin-top:10px"><button class="btn sm acc" data-vle="SG-03">Unduh Excel</button></div><div class="tw" style="margin-top:10px"><table><tr><th>Waktu</th><th>Area</th><th>Patroli</th><th>Petugas</th><th>Perawat</th><th>Tindak lanjut</th><th>Foto</th><th>TTD</th></tr>${L.map(([x,ix])=>`<tr><td>${esc((x.ts||'').slice(5,16))}</td><td>${esc(x.area)}</td><td>${esc(x.waktu)}</td><td>${esc(x.petugas)}</td><td>${esc(x.perawat)}</td><td style="white-space:normal">${esc(x.tl)}</td><td>${(x.ph||[]).length}</td><td>${x.sig?`<button type="button" class="btn sm" data-insphv="${x.sig}">Lihat</button>`:'–'}</td></tr>`).join('')||'<tr><td colspan="8" class="sub">Belum ada patroli bulan ini.</td></tr>'}</table></div></div>${hfBtn('rn')}</div>`}
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.rn;if(f)RN[f]=e.target.value});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.rnf||!t.files)return;
  for(const f of [...t.files]){if(RN.nw.length>=5)break;try{const u=URL.createObjectURL(f);RN.nw.push(await shrink(u,1024,.65));URL.revokeObjectURL(u)}catch(x){toast('Foto tidak bisa dibaca')}}
@@ -1304,7 +1304,7 @@ else if(t.id=='tol'&&isAdmin()){S.tol=Math.max(0,+t.value||0);save();toast('Tole
 else if(t.dataset.geo&&isAdmin()){const[c,i]=t.dataset.geo.split('|'),g=geo(c).slice();g[+i]=parseFloat(String(t.value).replace(',','.'))||0;S.geo[c]=g;save();toast('Koordinat disimpan')}
 else if(t.id=='dt'&&t.value){D=t.value;M=D.slice(0,7);draw()}
 else if(t.dataset.kt){const o=(S.kt[M]=S.kt[M]||{}),k=t.dataset.kt,x=(o[k]=o[k]||{});x[t.dataset.f]=t.value;save();ktUpd(k);refresh()}
-else if(t.id=='imp'){const f=t.files[0];if(!f)return;f.text().then(s=>{try{const j=JSON.parse(s);if(!j.items||!j.gc)throw 0;S=j;S.tc=S.tc||[];S.geo=S.geo||{};PREV=_cl(S);save();draw();toast('Impor berhasil')}catch(x){toast('Berkas tidak valid')}})}});
+else if(t.id=='imp'){const f=t.files[0];if(!f)return;bkRead(f).then(j=>{try{if(!j.items||!j.gc)throw 0;S=j;S.tc=S.tc||[];S.geo=S.geo||{};PREV=_cl(S);save();draw();toast('Impor berhasil')}catch(x){toast('Berkas tidak valid')}}).catch(()=>toast('Berkas tidak valid'))}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!='visible')return;const n=nowDay();if(n==TODAY)return;const wasNow=M==TODAY.slice(0,7);TODAY=n;if(wasNow){M=n.slice(0,7);D=n}try{draw()}catch(e){}});
 setInterval(()=>{const e=document.getElementById('tfclk');if(!e)return;if(typeof F!=='undefined'&&F&&F.bf)return;const n=new Date();e.value=pd(n.getHours())+'.'+pd(n.getMinutes())+'.'+pd(n.getSeconds());if(typeof F!=='undefined'&&F)F.j=Math.min(21,Math.max(8,n.getHours()))},1000);
 let INSB=null;
@@ -2296,21 +2296,45 @@ rfStamp();
 setInterval(rfCheck,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rfCheck()});
 addEventListener('pageshow',rfCheck);addEventListener('focus',rfCheck);
-/* CADANGAN OTOMATIS: tiap jam (setelah sinkron sukses) salinan seluruh data dikirim ke Drive dengan nama berbeda per jam
-   (hsims-backup_TANGGAL_JAM.json) sehingga selalu ada titik pemulihan, tidak bergantung pada riwayat versi Drive.
-   Penanda S.bk ikut tersinkron supaya hanya satu perangkat yang mengirim untuk jam yang sama. */
-let _bkFail=0;
+/* CADANGAN OTOMATIS: sekali sehari (setelah sinkron sukses) seluruh data dikirim ke Drive sebagai hsims-backup_TANGGAL.xlsx.
+   Sheet yang terbaca untuk dilihat, sheet _pulihkan untuk Data > Impor. Penanda S.bkx tersinkron antar perangkat. */
+async function bkExcel(){
+ const wb=new ExcelJS.Workbook(),info=wb.addWorksheet('Info'),G={};
+ info.addRows([['Cadangan HSIMS'],['Dibuat',new Date().toLocaleString('id-ID')],['Untuk memulihkan: menu Data > Impor, pilih file ini. Jangan ubah sheet _pulihkan.']]);info.getColumn(1).width=24;info.getColumn(2).width=30;
+ const cel=v=>v==null?'':typeof v=='object'?JSON.stringify(v).slice(0,500):typeof v=='string'?v.slice(0,500):v;
+ const walk=(v,top,path)=>{if(!v||typeof v!='object')return;if(Array.isArray(v)){v.forEach(x=>{if(x&&typeof x=='object'&&!Array.isArray(x))(G[top]=G[top]||[]).push({Lokasi:path,...x})});return}
+  Object.keys(v).forEach(k=>walk(v[k],top,path?path+' / '+k:k))};
+ Object.keys(S).filter(k=>k!='users').forEach(k=>walk(S[k],k,''));
+ Object.keys(G).forEach(k=>{const rows=G[k],h=[...new Set(rows.flatMap(r=>Object.keys(r)))],ws=wb.addWorksheet(('Data '+k).replace(/[\\\/?*:\[\]]/g,'-').slice(0,31));
+  ws.addRow(h).font={bold:true};rows.forEach(r=>ws.addRow(h.map(x=>cel(r[x]))));h.forEach((_,i)=>ws.getColumn(i+1).width=20)});
+ const raw=wb.addWorksheet('_pulihkan',{state:'hidden'}),j=JSON.stringify(S);for(let i=0;i<j.length;i+=30000)raw.addRow(['#'+j.slice(i,i+30000)]);
+ try{await bkFoto(wb)}catch(e){console.error('bkFoto',e)}
+ return wb.xlsx.writeBuffer()}
+/* foto & tanda tangan dari data KEMARIN masuk ke sheet Foto pada cadangan hari ini */
+async function bkFoto(wb){const y=new Date(TODAY+'T00:00:00');y.setDate(y.getDate()-1);const Y=y.getFullYear()+'-'+pd(y.getMonth()+1)+'-'+pd(y.getDate()),items=[];
+ const walk=(v,path)=>{if(!v||typeof v!='object')return;const ids=[...(Array.isArray(v.ph)?v.ph:[]),v.sig].map(i=>i&&i.id||i).filter(i=>typeof i=='string'&&i);
+  if(ids.length){const m=path.find(k=>/^\d{4}-\d\d$/.test(k)),d=String(v.date||v.ts||'').slice(0,10)||(m?m+'-'+pd(+path[path.indexOf(m)+1]||0):'');
+   if(d==Y||d==TODAY)items.push({cols:[d,path[0],v.area||v.n||v.room||'',v.petugas||v.p||v.pos||''],ids})}
+  Object.keys(v).forEach(k=>walk(v[k],[...path,k]))};
+ walk(S,[]);if(items.length)await phSheet(wb,'Foto','FOTO TANGGAL '+Y+' DAN '+TODAY,['No','Tanggal','Data','Area','Petugas'],items)}
+async function bkRead(f){let t;
+ if(/\.xlsx$/i.test(f.name)){const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());const ws=wb.getWorksheet('_pulihkan');if(!ws)throw 0;const p=[];ws.eachRow(r=>p.push(String(r.getCell(1).value).slice(1)));t=p.join('')}else t=await f.text();
+ const j=JSON.parse(t);return j&&j.data&&!j.items?j.data:j}
+let _bkFail=0,_bkRun=false;
+const BKJEDA=10*60*1000;
+/* sidik data: cadangan dikirim ulang hanya bila isinya berubah */
+function bkHash(){const s=JSON.stringify(S,(k,v)=>k=='bk'||k=='bkx'||k=='bkm'?undefined:v);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h}
 async function autoBackup(){
+ if(_bkRun)return;
  try{
-  if(!GAS()||ST!='ok'||syncing||!navigator.onLine)return;
-  const t=new Date(),key=t.getFullYear()+'-'+pd(t.getMonth()+1)+'-'+pd(t.getDate())+'_'+pd(t.getHours());
-  if((S&&S.bk)===key)return;
-  const u=new TextEncoder().encode(JSON.stringify({v:1,saved:t.toISOString(),data:S}));let bin='';
+  if(!GAS()||!window.ExcelJS||ST!='ok'||syncing||!navigator.onLine)return;
+  const key=nowDay();if(!S||xlBusy||XLB)return;const h=bkHash(),m=S.bkm||{};if((m.d===key&&m.h===h)||Date.now()-(m.t||0)<BKJEDA)return;_bkRun=true;xlBusy=true;
+  const u=new Uint8Array(await bkExcel());let bin='';
   for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
-  const r=await gas({action:'putFile',name:'hsims-backup_'+key+'.json',mime:'application/json',data:btoa(bin)});
+  const r=await gas({action:'putFile',name:'hsims-backup_'+key+'.xlsx',mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',data:btoa(bin)});
   if(r&&r.ok===false)throw new Error(r.error||'gagal');
-  S.bk=key;save();_bkFail=0;
- }catch(e){console.error('autoBackup',e);if(++_bkFail==3&&typeof isAdmin=='function'&&isAdmin())toast('Cadangan otomatis ke Drive gagal: '+String(e.message||e).slice(0,60),4000)}}
+  S.bkm={d:key,h,t:Date.now()};save();_bkFail=0;
+ }catch(e){console.error('autoBackup',e);if(++_bkFail==3&&typeof isAdmin=='function'&&isAdmin())toast('Cadangan otomatis ke Drive gagal: '+String(e.message||e).slice(0,60),4000)}finally{if(_bkRun)xlBusy=false;_bkRun=false}}
 setTimeout(autoBackup,20000);setInterval(autoBackup,60000);
 norm();PREV=_cl(S);lock(!authed());
 
@@ -3203,7 +3227,7 @@ const tglID=d=>+d.slice(8)+' '+MN[+d.slice(5,7)-1]+' '+d.slice(0,4);
 const allPer=()=>{const a=M+'-01',e=M+'-'+pd(dim(M));return[a,M==TODAY.slice(0,7)?TODAY:e]};
 V.all=()=>{const[a,b]=allPer();return`<div class="row"><div><p class="eyebrow">RSPI Bintaro Jaya</p><h1>Unduh Semua Laporan</h1></div>${mbar()}</div>
 <div class="card"><h2>Periode: ${tglID(a)} – ${tglID(b)}</h2><p class="sub">Housekeeping, Food Service, Security dan Training menjadi satu file ZIP. Sebagian file (misalnya Security dan Food Service) juga memuat sheet bulan-bulan sebelumnya di tahun ${M.slice(0,4)}.</p>
-<label class="sub" style="display:flex;gap:8px;margin:12px 0"><input type="checkbox" id="allft"> Sertakan foto &amp; tanda tangan (jauh lebih lama)</label>
+<label class="sub" style="display:flex;gap:8px;margin:12px 0"><input type="checkbox" id="allft" checked> Sertakan foto &amp; tanda tangan (lebih lama, jangan tutup halaman)</label>
 <button class="btn acc" data-allzip="1" style="width:100%">⬇ Unduh semua laporan</button><p class="sub" id="allst" role="status" style="margin:10px 0 0"></p></div>`};
 const CRCT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
 function zipStore(files){const te=new TextEncoder(),parts=[],dir=[];let off=0,dlen=0;
