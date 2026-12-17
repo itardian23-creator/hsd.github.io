@@ -405,8 +405,10 @@ const P=(n,d)=>d?(n/d*100).toFixed(1).replace('.',',')+'%':'–';
 /* ---- perhitungan KPI ---- */
 const gcIt=m=>S.items.filter(i=>(!i.s||m>=i.s)&&(!i.e||m<i.e));
 const isAdmin=()=>{try{const u=authed();return u=='admin'||((S.users||{})[u]||{}).r=='admin'}catch(e){return false}};
+/* Akun 'hsd': boleh mengisi susulan di semua menu Sodexo */
+const isHsd=()=>{try{return authed()=='hsd'}catch(e){return false}};
 const MENUS=[['dash','Dashboard'],['gc','General Cleaning'],['tl','Toilet Umum'],['kt','Penyiapan Kamar'],['ins','Inspeksi Vacant Clean'],['trp','Training Provices'],['fb1','1 · Food Hazard'],['fb2','2 · Kesalahan Diet'],['fb3','3 · Validasi QHSE'],['fb4','4 · Ala Carte'],['fb5','5 · Buka Puasa'],['fb6','6 · Pasien Baru'],['trs','Training Sodexo'],['sg1','1 · Patroli Amano'],['sg2','2 · CCTV'],['sg3','3 · Patroli Ranap'],['sg4','4 · Perbantuan'],['sg5','5 · High Risk CCTV'],['trc','Training CSI'],['sla','Skor Vendor SLA'],['rep','Laporan'],['data','Data']];
-const allowed=k=>{const u=authed();if(u=='admin')return true;const o=(S.users||{})[u]||{};if(k=='akun'&&o.r!='admin')return false;const m=o.m;return !Array.isArray(m)||m.includes(k)};
+const allowed=k=>{const u=authed();if(u=='admin'||(u=='hsd'&&/^(fb\d+|trs|tos)$/.test(k)))return true;const o=(S.users||{})[u]||{};if(k=='akun'&&o.r!='admin')return false;const m=o.m;return !Array.isArray(m)||m.includes(k)};
 const phn=(r,w)=>{const q=(r.ph||{})[w];return q?['b','g','a'].filter(k=>q[k]).length:0};
 function gcCalc(m){let n=0,d=0;gcIt(m).forEach(it=>{const r=(S.gc[m]||{})[it.id]||{},p=r.p||it.p,a=r.a||[];p.forEach((x,i)=>{if(x){d++;if(a[i])n++}})});return{n,d}}
 function tlCalc(m){let n=0;for(const dt in S.tl)if(dt.startsWith(m)&&dt<TODAY)for(const a in S.tl[dt])n+=S.tl[dt][a].filter(Boolean).length;return{n,d:SEED.areas.length*14*elapsed(m)}}
@@ -639,7 +641,7 @@ function logCard0(k){const L=LOG[k[0]];if(!L)return'';const rows=logOf(k[0])||[]
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-vl]'),d=e.target.closest('[data-vld]'),x=e.target.closest('[data-vle]');
  if(a){const c=a.dataset.vl,L=LOG[c],o={};document.querySelectorAll('[data-lf]').forEach(i=>o[i.dataset.lf]=i.value.trim());
   if(L.req.some(n=>!o[n]))return toast('Lengkapi kolom wajib: '+L.req.map(n=>L.f.find(f=>f[0]==n)[1]).join(', '));
-  o.ts=nowS();o.o=authed();if(L.pre)L.pre(o);o.ok=L.ok(o)?1:0;const LL=(((S.vl=S.vl||{})[M]=S.vl[M]||{})[c]=S.vl[M][c]||[]);if(dupRow(LL,o,10))return toast('Baris yang sama baru saja ditambahkan');LL.push(o);const y=scrollY;draw();scrollTo(0,y);saveW(()=>toast('Baris ditambahkan'));return}
+  o.ts=nowS();o.o=authed();if(L.pre)L.pre(o);o.ok=L.ok(o)?1:0;if(isHsd()&&c.startsWith('FB')&&/^\d{4}-\d\d-\d\d/.test(o.tgl||'')){D=o.tgl.slice(0,10);M=D.slice(0,7)}const LL=(((S.vl=S.vl||{})[M]=S.vl[M]||{})[c]=S.vl[M][c]||[]);if(dupRow(LL,o,10))return toast('Baris yang sama baru saja ditambahkan');LL.push(o);const y=scrollY;draw();scrollTo(0,y);saveW(()=>toast('Baris ditambahkan'));return}
  if(d){const[c,i]=d.dataset.vld.split('|');return toast('Data yang sudah terkirim terkunci dan tidak bisa diubah atau dihapus.');if(!own((logOf(c)||[])[+i]))return toast('Hanya pemilik data atau admin yang bisa menghapus');if(confirm('Hapus baris ini?')){logOf(c).splice(+i,1);save();const y=scrollY;draw();scrollTo(0,y)}return}
  if(x){if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');try{const c=x.dataset.vle,[fn,buf]=await vBuild('le',c);dl(fn,buf);if(GAS())upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}}});
 
@@ -683,7 +685,7 @@ function xCard(k){const c=k[0],dm=dim(M);if(c=='SG-03')return'';if(c=='SG-05')re
   return`<div class="card"><h2>Validasi checklist QHSE harian</h2><div class="f"><label>Tanggal<input type="date" id="dt" value="${D}"></label><label>Diperiksa oleh<input id="qb" size="14"></label></div>
 <p class="sub">Ketuk item lalu pilih penilaian: <b class="ok">Sesuai</b> atau <b class="bad">Tidak sesuai</b> (ada temuan), atau <b class="warn">N/A</b> (tidak berlaku, tidak dihitung dalam skor). <b>Semua item wajib dinilai</b> sebelum bisa disimpan.</p><p class="sub" id="qst" style="font-weight:700"></p>
 ${Object.entries(g).map(([n,it])=>`<h2 style="margin:12px 0 8px">${esc(n)}</h2><div class="chk">${it.map(q=>`<button data-qx="${q[0]}" data-s=""><span>${q[0]} · ${esc(q[1])}</span><span class="why"></span></button>`).join('')}</div>`).join('')}
-<div class="row" style="justify-content:flex-start;gap:8px;margin-top:12px"><button class="btn acc" data-qs="1">Simpan validasi</button></div></div>`}
+<div class="row" style="justify-content:flex-start;gap:8px;margin-top:12px"><button class="btn acc" data-qs="1">Simpan validasi</button></div></div>${isHsd()?hsdQ():''}`}
  if(c=='SG-02')return ccForm();
  if(c=='FB-01'||c=='FB-02'){const L=xs('vi')[c]||[];
   return`<div class="card"><h2>Formulir penilaian risiko / insiden</h2><div class="f" style="margin-top:8px">${XF('by','Nama petugas')}${XF('no','No (mis. INC/3/2026/38)')}<label>Divisi<select data-xf="div"><option>Pondok Indah</option><option>Puri Indah</option><option selected>Bintaro Jaya</option></select></label>${XF('unit','Departemen / Ward / Unit')}${XF('tgl','Tanggal kejadian','date',D)}${XF('desk','Deskripsi risiko / insiden / komplain / temuan audit')}${XF('kena','Siapa (atau apa) yang terkena insiden dan bagaimana? (hindari nama pasien)')}${XF('cons','Consequence (1-5)','number')}${XF('lik','Likelihood (1-5)','number')}${XF('pj','Penanggung jawab')}${XF('per','Diperiksa oleh')}${XF('set','Menyetujui')}</div>
@@ -743,7 +745,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-xq],
  if(ds.xq){const o=Q(),f=o[ddk()]=o[ddk()]||[],i=f.indexOf(ds.xq);i<0?f.push(ds.xq):f.splice(i,1);save();rd();return}
  if(ds.xqs){const o=Q();o[ddk()]=o[ddk()]||[];rd();saveW(()=>toast('Hari tersimpan'));return}
  if(ds.xqx){if(confirm('Hapus data tanggal ini?')){delete Q()[ddk()];save();rd()}return}
- if(ds.xi){const c=ds.xi,o={};document.querySelectorAll('[data-xf]').forEach(i=>o[i.dataset.xf]=i.value.trim());if(!o.by)return toast('Isi nama petugas dulu');if(!o.desk)return toast('Isi deskripsi insiden');o.o=authed();const VL=(((S.vi=S.vi||{})[M]=S.vi[M]||{})[c]=S.vi[M][c]||[]);if(dupRow(VL,o,0))return toast('Insiden yang sama sudah tersimpan');VL.push(o);rd();saveW(()=>toast('Insiden tersimpan'));return}
+ if(ds.xi){const c=ds.xi,o={};document.querySelectorAll('[data-xf]').forEach(i=>o[i.dataset.xf]=i.value.trim());if(!o.by)return toast('Isi nama petugas dulu');if(!o.desk)return toast('Isi deskripsi insiden');o.o=authed();if(isHsd()&&c.startsWith('FB')&&/^\d{4}-\d\d-\d\d$/.test(o.tgl||'')){D=o.tgl;M=D.slice(0,7)}const VL=(((S.vi=S.vi||{})[M]=S.vi[M]||{})[c]=S.vi[M][c]||[]);if(dupRow(VL,o,0))return toast('Insiden yang sama sudah tersimpan');VL.push(o);rd();saveW(()=>toast('Insiden tersimpan'));return}
  if(ds.xid){return toast('Data yang sudah terkirim terkunci dan tidak bisa diubah atau dihapus.');const[c,i]=ds.xid.split('|');if(!own(xs('vi')[c][+i]))return toast('Hanya pemilik data atau admin yang bisa menghapus');if(confirm('Hapus insiden ini?')){xs('vi')[c].splice(+i,1);save();rd()}return}
  if(ds.xe){if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');try{const c=ds.xe,[fn,buf]=await vBuild('xe',c);dl(fn,buf);if(GAS())upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}}});
 
@@ -1215,8 +1217,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-kj]');if(!
 setInterval(()=>{const e=$('#kjrun');if(e&&!document.hidden)e.innerHTML=ktRun()},30000);
 
 /* ===== Validasi QHSE: penilaian per item seperti Inspeksi Vacant Clean ===== */
+function hsdQ(){const o=xs('vq'),L=[];for(let i=1;i<=dim(M);i++){const dt=M+'-'+pd(i);if(dt<TODAY&&!o[pd(i)]&&!o[i])L.push(dt)}
+ return`<div class="card"><h2>Tanggal belum diisi (${L.length})</h2><p class="sub">${MN[+M.slice(5)-1]} ${M.slice(0,4)}. Ketuk tanggal untuk mengisi susulan.</p><div style="display:flex;flex-wrap:wrap;gap:8px">${L.map(d=>`<button class="btn sm" data-hsdq="${d}">${d.slice(8)}/${d.slice(5,7)}</button>`).join('')||'<span class="sub">Tidak ada yang terlewat.</span>'}</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hsdq]');if(!b)return;D=b.dataset.hsdq;M=D.slice(0,7);draw();scrollTo(0,0)});
 const QK='hsims-qhse-draft';let QSAVED=false,QB=null;
-function qdL(){let d={};try{d=JSON.parse(localStorage.getItem(QK))||{}}catch(e){}Object.keys(d).forEach(k=>{if(k<TODAY)delete d[k]});return d}
+function qdL(){let d={};try{d=JSON.parse(localStorage.getItem(QK))||{}}catch(e){}Object.keys(d).forEach(k=>{if(k<TODAY&&!isHsd())delete d[k]});return d}
 function qdS(d){try{localStorage.setItem(QK,JSON.stringify(d))}catch(e){}}
 function qPaint(b,v){b.dataset.s=v;b.classList.toggle('g',v=='g');b.classList.toggle('x',v=='x');b.classList.toggle('n',v=='n');b.querySelector('.why').textContent=v=='x'?'Tidak sesuai (temuan)':v=='g'?'Sesuai':v=='n'?'N/A':''}
 function qDraft(){if(!$('#qst'))return;const d=qdL(),m={};document.querySelectorAll('[data-qx]').forEach(b=>{m[b.dataset.qx]=b.dataset.s||''});d[D]={m,by:($('#qb')||{}).value||''};qdS(d)}
@@ -3021,13 +3026,13 @@ function ckStyle(code){const f=CKF[code],k=VK.find(z=>z[0]==code),adm=isAdmin(),
  :`<div class="tw" style="padding:8px"><table class="hm"><tr><th class="nm"></th>${days.map(d=>`<th style="font-size:10px">${+d.slice(8)}</th>`).join('')}<th></th></tr>${hm}</table></div><div class="hlg"><span><i class="ok"></i>Tepat waktu</span><span><i class="now"></i>Susulan</span><span><i class="miss"></i>Terlewat</span></div>`;
  const miss=[],hist=[];days.forEach(dt=>{if(dt<CKSTART||dt>TODAY)return;ckOcc(dt).forEach(o=>{if(o.f!=f)return;const r=ckGet(dt,o.id);if(ckSt(dt,o)=='miss')miss.push([dt,o]);if(r.done)hist.push([dt,o,r])})});hist.sort((a,b)=>String(b[2].ts).localeCompare(String(a[2].ts)));
  const mg=adm?ckManage(f):'',lk=ids=>ids.length?ids.map((id,i)=>`<a href="#" data-phv="${id}">Foto${ids.length>1?' '+(i+1):''}</a>`).join(' '):'\u2014',pick=f=='Mingguan'?'pekerjaan':f=='Harian'||f=='Panas'?'area':'pekerjaan';
- return`<div class="row"><div><p class="eyebrow">${code} \u00b7 ${VP.Sodexo[1]}</p><h1>${T}</h1></div>${adm?mbar():''}</div>
+ return`<div class="row"><div><p class="eyebrow">${code} \u00b7 ${VP.Sodexo[1]}</p><h1>${T}</h1></div>${adm||isHsd()?mbar():''}</div>
 <div class="card adm-only"><div class="sub">${code} \u00b7 Target ${vtg(k)} \u00b7 Bobot SLA ${k[5]}%</div><div class="big ${st[1]}">${pv(k)(x)}</div><div class="sub">Tepat waktu ${c.n} dari ${c.d} jadwal. Foto before & after wajib; susulan wajib keterangan dan tidak dihitung tepat waktu.</div></div>
 <div class="adm-only"><div class="hs3"><div><span class="sub">Selesai ${f=='Bulanan'?'bulan ini':D==TODAY?'hari ini':dFull(D)}</span><b class="ok">${nd}/${items.length}</b></div><div><span class="sub">Terlewat</span><b class="${nm?'bad':'ok'}">${nm}</b></div><div><span class="sub">Kepatuhan bulan ini</span><b class="${st[1]}">${pv(k)(x)}</b></div></div>
 <div class="card"><div class="row"><h2>Pelacakan ${f=='Bulanan'?'bulanan':'harian'}</h2><span class="sub">${MN[+M.slice(5)-1]} ${M.slice(0,4)}</span></div>${track}</div></div>
 <div class="row"><h2>Pilih ${pick} \u00b7 ${f=='Bulanan'?MN[+M.slice(5)-1]+' '+M.slice(0,4):dFull(D)}</h2>${f=='Bulanan'?'':`<label class="f" style="margin:0"><input type="date" data-ckd="1" value="${D}" min="${CKSTART}" max="${TODAY}"></label>`}</div>
 <div class="grid">${cards||'<p class="sub">Tidak ada jadwal.</p>'}</div>
-<div class="card"><h2>Terlewat bulan ini (${miss.length})</h2><p class="sub">Tetap bisa dikerjakan susulan di tanggal aslinya, dengan keterangan.</p>${miss.slice(0,60).map(([dt,o])=>`<div class="row" style="padding:4px 0"><span class="sub">${dd(dt)} \u00b7 ${esc(o.n)}${o.sh?' ('+esc(o.sh)+')':''}</span><button class="btn sm" data-ckgo="${dt}">Buka</button></div>`).join('')||'<p class="sub">Tidak ada yang terlewat.</p>'}</div>
+<div class="card"><h2>Terlewat bulan ini (${miss.length})</h2><p class="sub">Tetap bisa dikerjakan susulan di tanggal aslinya, dengan keterangan.</p>${miss.slice(0,isHsd()?miss.length:60).map(([dt,o])=>`<div class="row" style="padding:4px 0"><span class="sub">${dd(dt)} \u00b7 ${esc(o.n)}${o.sh?' ('+esc(o.sh)+')':''}</span><button class="btn sm" data-ckgo="${dt}">Buka</button></div>`).join('')||'<p class="sub">Tidak ada yang terlewat.</p>'}</div>
 ${mg}
 ${adm?`<div class="card"><div class="row"><h2>Riwayat ${MN[+M.slice(5)-1]} ${M.slice(0,4)} (${hist.length})</h2><button class="btn sm acc" data-xe="${code}">Unduh Excel</button></div><div class="tw" style="margin-top:10px"><table><tr><th>Tgl</th><th>Pekerjaan</th><th>Petugas</th><th>Status</th><th>Keterangan</th><th>Before</th><th>After</th></tr>${hist.slice(0,100).map(([dt,o,r])=>`<tr><td>${dd(dt)}</td><td>${esc(o.n)}${o.sh?' ('+esc(o.sh)+')':''}</td><td>${esc(r.by||'')}</td><td class="${ckSt(dt,o)=='ok'?'ok':'warn'}">${ckSt(dt,o)=='ok'?'Tepat waktu':'Susulan'}</td><td>${esc(r.ket||'')}</td><td>${lk(ckIds(r,'b'))}</td><td>${lk(ckIds(r,'a'))}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Belum ada data.</td></tr>'}</table></div></div>`:''}`}
 V.fb7=()=>ckStyle('FB-07');V.fb8=()=>ckStyle('FB-08');V.fb9=()=>ckStyle('FB-09');V.fb10=()=>ckStyle('FB-10');
