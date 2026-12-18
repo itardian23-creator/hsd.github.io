@@ -377,6 +377,10 @@ body[data-sy=bad] .topnav .logo .mark{background:var(--bad);box-shadow:0 0 12px 
 .mst td input:not([type=file]){display:block;box-sizing:border-box;width:100%!important;min-width:0!important}
 .mst td[data-l="Foto"],.mst td:last-child:not([data-l]):not([colspan]){display:inline-block;margin-right:10px;vertical-align:top}
 .mst td[colspan]{display:block}
+.mst.pkt tr{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:12px 12px 4px}
+.mst.pkt td{padding:0 0 8px}
+.mst.pkt td:empty{display:none}
+.mst.pkt td[data-l="Status kamar"],.mst.pkt td[data-l="Catatan"],.mst.pkt td[colspan],.mst.pkt td:not([data-l]){grid-column:1/-1}
 }
 </style>
 </head><body>
@@ -1254,7 +1258,7 @@ function mmFill(){const M_=$('#mmenu');if(!M_)return;const seen={};let h=`<div c
  M_.innerHTML=h+`<hr><button type="button" data-lo="1" style="color:var(--bad)">⎋ Keluar</button>`}
 function draw(){try{document.body.classList.toggle('pt',!isAdmin())}catch(e){}try{sessionStorage.setItem('hsims-view',JSON.stringify({page,M,D,tlDay,tlVw}))}catch(e){}if(!allowed(page)){const f=PAGES.find(([k])=>allowed(k));page=f?f[0]:'dash'}$('#nav').innerHTML=navH()+`<button data-lo="1" title="Keluar (${esc(authed()||'')})" style="color:var(--bad);font-weight:600">⎋ Keluar</button>`;view='in';mmFill();$('#app').innerHTML=V[page]();if(page=='ins')insApply();if(page=='sg2')ccImgs();if($('#qst'))qApply();if(page=='tl'&&!F)locNeed()}
 function refresh(){if(page=='kt'||page=='gc'||page=='tl'||page=='ins'){const k=page,b=$('#big');if(b){const c=CALC[k](M),v=c.d?c.n/c.d:null;b.textContent=P(c.n,c.d);b.className='big '+(v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad');b.nextElementSibling.firstElementChild.style.width=Math.min(100,v*100||0)+'%';$('#nd').textContent=`${c.n} dari ${c.d} · ${INFO[k][2]}`}}}
-const dl=async(n,t)=>{if(!DLC){try{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.href=u;a.download=n;a.style.display='none';document.body.append(a);a.click();/* jangan dihapus langsung: sebagian browser/WebView belum selesai mengambil file */setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},60000);toast('Mengunduh '+n,2500);return true}catch(er){console.error(er);toast('Gagal mengunduh file: '+String(er&&er.message||er).slice(0,70),5000);return false}}try{await DLC.save({filename:n,data:t});toast('Tersimpan');return true}catch(e){if(!e||e.code!='declined')toast('Gagal menyimpan');return false}};
+const dl=async(n,t)=>{if(typeof isAdmin=='function'&&!isAdmin()){toast('Unduh hanya untuk admin');return false}if(!DLC){try{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.href=u;a.download=n;a.style.display='none';document.body.append(a);a.click();/* jangan dihapus langsung: sebagian browser/WebView belum selesai mengambil file */setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},60000);toast('Mengunduh '+n,2500);return true}catch(er){console.error(er);toast('Gagal mengunduh file: '+String(er&&er.message||er).slice(0,70),5000);return false}}try{await DLC.save({filename:n,data:t});toast('Tersimpan');return true}catch(e){if(!e||e.code!='declined')toast('Gagal menyimpan');return false}};
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-go]');if(!t)return;const q=t.dataset;
 if(q.go){F=null;if(PF){ptStop();PF=null}page=q.go;M=TODAY.slice(0,7);D=TODAY;draw();scrollTo(0,0);return}
 if(q.v){view=q.v;draw();return}
@@ -2673,7 +2677,7 @@ const pkHas=x=>pkStd(x)!=null,pkOk=x=>+x.dur<=pkStd(x);
 const pkSt=x=>x.v==2?(x.st0=='TOG'?'TOG':x.st0+' → '+x.st):(x.st||'');
 const pkRes=x=>pkHas(x)?(pkOk(x)?'Sesuai':'Tidak sesuai'):'–';
 function pkCalc(m){const L=((S.pk||{})[m||M]||[]).filter(pkHas);return{n:L.filter(pkOk).length,d:L.length}}
-const pkTbl=(L,adm)=>`<table><tr><th>Tgl</th><th>Shift</th><th>Lantai</th><th>Kamar</th><th>Pasien</th><th>Status kamar</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Standar</th><th>Hasil</th><th>Nama RA</th><th>Catatan</th>${adm?'<th></th>':''}</tr>${L.slice(0,300).map(x=>`<tr><td>${esc(x.date.slice(8))}/${esc(x.date.slice(5,7))}</td><td>${esc(String(x.shift||'').split(' ')[0])}</td><td>${esc(/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt)}</td><td>${esc(x.room)}</td><td>${esc(x.pasien||'')}</td><td>${esc(pkSt(x))}</td><td>${esc(x.wm||'')}</td><td>${esc(x.ws||'')}</td><td>${esc(x.dur??'')} mnt</td><td>${pkHas(x)?pkStd(x)+' mnt':'–'}</td><td class="${pkHas(x)?pkOk(x)?'ok':'bad':''}">${pkRes(x)}</td><td>${esc(x.ra||'')}</td><td>${esc(x.cat||'')}</td>${adm?`<td><button class="btn sm" data-pkdel="${x.id}|${esc(x.date.slice(0,7))}" style="color:var(--bad)">Hapus</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${adm?14:13}" class="sub">Belum ada data bulan ini.</td></tr>`}</table>`;
+const pkTbl=(L,adm)=>`<table class="mst pkt"><tr><th>Tgl</th><th>Shift</th><th>Lantai</th><th>Kamar</th><th>Pasien</th><th>Status kamar</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Standar</th><th>Hasil</th><th>Nama RA</th><th>Catatan</th>${adm?'<th></th>':''}</tr>${L.slice(0,300).map(x=>`<tr><td data-l="Tgl">${esc(x.date.slice(8))}/${esc(x.date.slice(5,7))}</td><td data-l="Shift">${esc(String(x.shift||'').split(' ')[0])}</td><td data-l="Lantai">${esc(/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt)}</td><td data-l="Kamar">${esc(x.room)}</td><td data-l="Pasien">${esc(x.pasien||'')}</td><td data-l="Status kamar">${esc(pkSt(x))}</td><td data-l="Mulai">${esc(x.wm||'')}</td><td data-l="Selesai">${esc(x.ws||'')}</td><td data-l="Durasi">${esc(x.dur??'')} mnt</td><td data-l="Standar">${pkHas(x)?pkStd(x)+' mnt':'–'}</td><td data-l="Hasil" class="${pkHas(x)?pkOk(x)?'ok':'bad':''}">${pkRes(x)}</td><td data-l="Nama RA">${esc(x.ra||'')}</td><td data-l="Catatan">${esc(x.cat||'')}</td>${adm?`<td><button class="btn sm" data-pkdel="${x.id}|${esc(x.date.slice(0,7))}" style="color:var(--bad)">Hapus</button></td>`:''}</tr>`).join('')||`<tr><td colspan="${adm?14:13}" class="sub">Belum ada data bulan ini.</td></tr>`}</table>`;
 const pkList=()=>((S.pk||{})[M]||[]).slice().sort((a,b)=>String(b.date+(b.wm||'')).localeCompare(a.date+(a.wm||'')));
 function pkReport(){const L=pkList(),dr=L.filter(x=>+x.dur>0),av=dr.length?Math.round(dr.reduce((t,x)=>t+(+x.dur),0)/dr.length):0,days=new Set(L.map(x=>x.date)).size;
  return`<div class="card"><div class="row"><h2>RA · Worksheet Room Attendant ${MU()}</h2><button class="btn sm acc" data-pkxl="1">Unduh Excel</button></div><div class="grid" style="margin-top:10px"><div class="card"><div class="sub">Kamar dibersihkan</div><div class="big">${L.length}</div></div><div class="card"><div class="sub">Rata-rata durasi</div><div class="big">${av} mnt</div></div><div class="card"><div class="sub">Sesuai standar waktu</div><div class="big">${(c=>P(c.n,c.d))(pkCalc())}</div></div></div><div class="tw" style="margin-top:12px">${pkTbl(L,false)}</div></div>`}
@@ -2696,16 +2700,19 @@ ${(()=>{const c=pkCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><d
 <div style="margin-top:14px"><button class="btn acc" data-pkj="start">▶ Start</button></div>
 <h2 style="margin-top:16px">Sedang dikerjakan</h2><div id="pkrun">${pkRun()}</div></div>
 ${pkDay(adm)}`};
-const PKV={lt:null,d:''};
+const PKV={lt:null,d:'',sh:''};
 function pkDay(adm){
- const wards=Object.keys(KROOMS).filter(u=>/^Ward \d+$/.test(u)),d=adm&&PKV.d?PKV.d:TODAY,lt=PKV.lt===null?(PK.lt||''):PKV.lt,lb=u=>u.slice(5);
- const all=(((S.pk||{})[d.slice(0,7)])||[]).filter(x=>x.date==d).sort((a,b)=>String(b.wm||'').localeCompare(String(a.wm||''))),cnt=u=>all.filter(x=>x.lt==u).length;
- const L=lt?all.filter(x=>x.lt==lt):all,run=(S.pkj||[]).filter(j=>j.date==d&&(!lt||j.lt==lt)).length,ok=L.filter(x=>pkHas(x)&&pkOk(x)).length,tot=L.filter(pkHas).length;
- const ttl=lt?lb(lt)?'Ward '+lb(lt):lt:'Semua ward',tg=d.split('-').reverse().join('/');
+ const wards=Object.keys(KROOMS).filter(u=>/^Ward \d+$/.test(u)),d=adm&&PKV.d?PKV.d:TODAY,lt=PKV.lt===null?(PK.lt||''):PKV.lt,lb=u=>u.slice(5),sh=PKV.sh||'',shk=x=>String(x.shift||'').split(' ')[0];
+ const day=(((S.pk||{})[d.slice(0,7)])||[]).filter(x=>x.date==d).sort((a,b)=>String(b.wm||'').localeCompare(String(a.wm||'')));
+ const all=sh?day.filter(x=>shk(x)==sh):day,cnt=u=>all.filter(x=>x.lt==u).length,cntS=n=>(lt?day.filter(x=>x.lt==lt):day).filter(x=>shk(x)==n).length;
+ const L=lt?all.filter(x=>x.lt==lt):all,run=(S.pkj||[]).filter(j=>j.date==d&&(!lt||j.lt==lt)&&(!sh||shk(j)==sh)).length,ok=L.filter(x=>pkHas(x)&&pkOk(x)).length,tot=L.filter(pkHas).length;
+ const ttl=(lt?lb(lt)?'Ward '+lb(lt):lt:'Semua ward')+(sh?' · Shift '+sh:''),tg=d.split('-').reverse().join('/');
  return`<div class="card"><div class="row"><div><h2>Hasil kerja ${esc(ttl)} · ${d==TODAY?'hari ini':tg}</h2><div class="sub">Tampilan per hari per area. Besok otomatis mulai dari kosong.</div></div>${adm?`<span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="date" data-pkvd="1" value="${esc(d)}"><button class="btn sm acc" data-pkxl="1">Unduh Excel (bulan ${MU()})</button></span>`:''}</div>
 <div class="tgl" style="flex-wrap:wrap;margin-top:10px"><button type="button" data-pkvl="" class="${lt?'':'on'}">Semua · ${all.length}</button>${wards.map(u=>`<button type="button" data-pkvl="${esc(u)}" class="${lt==u?'on':''}">${esc(lb(u))} · ${cnt(u)}</button>`).join('')}</div>
+<div class="tgl" style="flex-wrap:wrap;margin-top:8px"><button type="button" data-pkvs="" class="${sh?'':'on'}">Semua shift</button>${['Pagi','Sore','Malam'].map(n=>`<button type="button" data-pkvs="${n}" class="${sh==n?'on':''}">${n} · ${cntS(n)}</button>`).join('')}</div>
 <div class="grid" style="margin-top:10px"><div class="card"><div class="sub">Kamar selesai</div><div class="big">${L.length}</div></div><div class="card"><div class="sub">Sedang dikerjakan</div><div class="big">${run}</div></div><div class="card"><div class="sub">Sesuai standar waktu (VD → VC)</div><div class="big">${tot?ok+' / '+tot:'–'}</div></div></div>
 <div class="tw" style="margin-top:10px">${pkTbl(L,adm)}</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pkvs]');if(!b)return;PKV.sh=b.dataset.pkvs;const y=scrollY;draw();scrollTo(0,y)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pkvl]');if(!b)return;PKV.lt=b.dataset.pkvl;const y=scrollY;draw();scrollTo(0,y)});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pkvd){PKV.d=t.value||'';const y=scrollY;draw();scrollTo(0,y)}});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.pk;if(!k||!(k in PK))return;PK[k]=t.value;if(k=='room'){PK.cls='';pkSync()}});
@@ -3261,4 +3268,11 @@ async function allZip(foto){const say=t=>{const e=$('#allst');if(e)e.textContent
  catch(e){console.error(e);say('Gagal: '+String(e&&e.message||e).slice(0,100))}
  finally{[upDrive,phAll,phSheet,sFoto]=keep;window.NOFOTO=false;xlBusy=false;ALLBUSY=false;M=mon}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-allzip]'))allZip($('#allft').checked)});
+
+/* Akun non-admin (petugas): hanya melihat data, tombol unduh disembunyikan dan diblokir */
+(()=>{const SEL='[data-xl],[data-vle],[data-xe],[data-pe],[data-vrx],[data-fball],[data-trxl],[data-trtpl],[data-toxl],[data-totpl],[data-msxl],[data-abxl],[data-pkxl],[data-allzip],[data-fbtpl]';
+ const isDl=b=>b.matches(SEL)||/Unduh/.test(b.textContent||''),can=()=>{try{return isAdmin()}catch(e){return false}};
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||can()||!isDl(b))return;e.stopImmediatePropagation();e.preventDefault();toast('Unduh hanya untuk admin')},true);
+ let q=0;const hide=()=>{q=0;if(can())return;document.querySelectorAll('button').forEach(b=>{if(isDl(b)&&b.style.display!='none')b.style.display='none'})};
+ new MutationObserver(()=>{if(!q)q=requestAnimationFrame(hide)}).observe(document.body,{childList:true,subtree:true,characterData:true});hide()})();
 </script></body></html>
