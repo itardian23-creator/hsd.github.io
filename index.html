@@ -1113,7 +1113,7 @@ const rnOpen=i=>{const h=new Date().getHours();return h>=RNH[i][0]&&h<RNH[i][1]}
 let RN={area:'',waktu:'',ket:'',petugas:'',perawat:'',tl:'',nw:[],sig:''};
 function rnForm(){const all=logOf('SG-03')||[],n0=HV.rn=='m'?0:Math.max(0,all.length-8),L=all.slice(n0).map((x,j)=>[x,n0+j]).reverse(),np=RN.nw.length;if(!RN.petugas)RN.petugas='';
  const opt=(a,v,ph)=>`<option value="">${ph}</option>`+a.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('');
- return`<div class="card"><div class="row"><h2>KPI Patroli di luar Jam Kunjung</h2></div><p class="sub">Isi setiap selesai patroli. Semua kolom wajib, sama seperti form. Foto diunggah ke Drive. Form hanya bisa diisi selama jam putarannya berlangsung; di luar jam itu putaran tidak bisa dipilih. Jadwal: P1 07–09 · P2 09–11 · P3 13–15 · P4 15–18 · P5 20–24 · P6 01–03 · P7 04–06. Titik: Nurse Station depan &amp; belakang di Ward 6–9 (8 titik × 7 putaran).</p>
+ return`<div class="card"><div class="row"><h2>KPI Patroli di luar Jam Kunjung</h2></div><p class="sub">Isi setiap selesai patroli. Semua kolom wajib, sama seperti form. Foto diunggah. Form hanya bisa diisi selama jam putarannya berlangsung; di luar jam itu putaran tidak bisa dipilih. Jadwal: P1 07–09 · P2 09–11 · P3 13–15 · P4 15–18 · P5 20–24 · P6 01–03 · P7 04–06. Titik: Nurse Station depan &amp; belakang di Ward 6–9 (8 titik × 7 putaran).</p>
 <div class="f"><label>Area patroli<select data-rn="area">${opt(RNA,RN.area,'Pilih area…')}</select></label><label>Waktu patroli<select data-rn="waktu"><option value="">Pilih waktu…</option>${RNW.map((x,i)=>`<option ${x==RN.waktu?'selected':''} ${rnOpen(i)?'':'disabled'}>${esc(x)}</option>`).join('')}</select></label></div>
 <div class="f" style="margin-top:10px"><label style="flex:1 1 240px">Keterangan area patroli<input data-rn="ket" value="${esc(RN.ket)}" placeholder="mis. Area Kondusif"></label><label style="flex:1 1 200px">Nama petugas patroli<input data-rn="petugas" value="${esc(RN.petugas)}"></label><label style="flex:1 1 200px">Perawat yang bertugas<input data-rn="perawat" value="${esc(RN.perawat)}"></label><label style="flex:1 1 240px">Tindak lanjut<input data-rn="tl" value="${esc(RN.tl)}" placeholder="mis. Berkoordinasi / Patroli Tidak Tercapai"></label></div>
 <div style="margin-top:12px"><b style="font-size:13px">FOTO VALIDASI PERAWAT</b> <span class="sub">(opsional · maks. 5 foto · ${np}/5)</span><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${RN.nw.map((u,j)=>`<div style="position:relative"><img src="${u}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px"><button class="btn sm" data-rnrm="${j}" style="position:absolute;top:2px;right:2px;padding:0 7px">×</button></div>`).join('')}${np<5?`<label class="btn" style="width:84px;height:84px;display:grid;place-items:center;cursor:pointer;text-align:center;font-size:12px">+ Foto<input type="file" accept="image/*" multiple hidden data-rnf="1"></label>`:''}</div></div>
@@ -1890,7 +1890,7 @@ async function vBuild(kind,c){if(kind=='xe'&&c=='SG-05')kind='pe';if((kind=='le'
  if(kind=='le'){const L=LOG[c],rows=logOf(c)||[],ws=wb.addWorksheet(L.sn());ws.addRow(L.h);const hr=ws.getRow(1);hr.font={bold:true};hr.alignment={horizontal:'center',vertical:'middle',wrapText:true};hr.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
   if(L.mt)ws.addRow([MN[+M.slice(5)-1].toUpperCase()]);rows.forEach((r,i)=>{ws.addRow(L.row(r,i)).eachCell(z=>z.border=XBOX)});L.h.forEach((_,i)=>ws.getColumn(i+1).width=i==0?6:22);return['KPI-'+c+'-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
  if(kind=='pe'){const ws=wb.addWorksheet('Patroli '+MN[+M.slice(5)-1]);ws.addRow(['CHECKLIST PATROLI '+c+' – '+MU()]).font={bold:true,size:14};ws.addRow([]);
-  const hr=ws.addRow(['No','Tanggal','Slot ('+pst(c)+' jam)','Titik / Area','Petugas','Status','Jarak GPS (m)','Dicatat','Foto (Drive)']);hr.font={bold:true};hr.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
+  const hr=ws.addRow(['No','Tanggal','Slot ('+pst(c)+' jam)','Titik / Area','Petugas','Status','Jarak GPS (m)','Dicatat','Foto']);hr.font={bold:true};hr.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
   ptRec(c).slice().sort((a,b)=>a.date.localeCompare(b.date)||a.slot-b.slot||a.ts.localeCompare(b.ts)).forEach((r,i)=>ws.addRow([i+1,r.date.split('-').reverse().join('/'),slotLbl(r.slot,c),r.n,r.p,r.st=='tidak'?'Tidak aman':r.st=='aman'?'Aman':'–',r.dist==null?'–':r.dist,r.ts,(r.ph||[]).length?'Foto tersimpan di aplikasi HSIMS':'–']).eachCell(z=>z.border=XBOX));
   [6,12,16,32,18,14,14,20,14].forEach((w,i)=>ws.getColumn(i+1).width=w);await phReport(wb,c);return['KPI-Patroli-'+c+'-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
  const _ex=({'SG-01':()=>exAmano(wb),'FB-03':()=>exQHSE(wb),'SG-02':()=>exCCTV(wb),'FB-01':()=>exIns(wb,c),'FB-02':()=>exIns(wb,c)})[c];if(!_ex)throw new Error('Laporan '+c+' belum tersedia');_ex();
@@ -1903,11 +1903,10 @@ async function xlSep(loud){let ok=0;const ks=['rk','gc','tl','ct','kt','ins'];
  let vo=0,vt=0;try{[vo,vt]=await vxAll()}catch(e){console.error(e)}
  ok+=vo;const tot=ks.length+vt;
  if(ok==tot){XLS={ok:true,t:new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})};try{localStorage.setItem('hsims-xl-ok','1')}catch(e){}xlShow()}else if(!XLS||XLS.ok){XLS={ok:false,m:ok+' dari '+tot+' file terkirim'};xlShow()}
- if(loud)toast(ok==tot?tot+' file Excel terkirim ke Drive ✓':ok+' dari '+tot+' file terkirim ke Drive');return ok}
+ if(loud)toast(ok==tot?tot+' file Excel terkirim ✓':ok+' dari '+tot+' file terkirim');return ok}
 
 
-/* ===== Penyimpanan Google Drive (untuk GitHub Pages) =====
-   Isi CID0 dengan OAuth Client ID Anda, atau isi lewat menu Data > Google Drive. */
+/* ===== Penyimpanan data ===== */
 const CID0='57084644620-7ge864p7fc9pvprvles9fkjsb7vlu4kg.apps.googleusercontent.com';
 const CK='hsims-kpi-cfg',BK='hsims-kpi-base',FN='hsims-kpi-hk.json',API='https://www.googleapis.com';
 let C={};try{C=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
@@ -2007,10 +2006,10 @@ function gRst(M,X,path,T){
   if(_gFlg(X)&&_gFlg(M)&&X.length==M.length){X.forEach((v,i)=>{if(v===1&&M[i]===0&&!T['g:'+path+'['+i+']'])M[i]=1})}}}
 function guardAll(L,R,M){try{M.tomb=M.tomb||{};[L,R].forEach(x=>{if(_gO(x))gRst(M,x,'',M.tomb)})}catch(e){console.error('guardAll',e)}}
 function norm(){S=S||{};if(S.tomb){if(Array.isArray(S.pkj))S.pkj=S.pkj.filter(j=>!(j&&S.tomb['g:/pkj#'+j.id]));if(Array.isArray(S.pj))S.pj=S.pj.filter(j=>!(j&&S.tomb['g:/pj#'+j.id]));if(Array.isArray(S.kj))S.kj=S.kj.filter(j=>!(j&&S.tomb['g:/kj#'+j.id]));if(Array.isArray(S.abk))S.abk=S.abk.filter(j=>!(j&&S.tomb['g:/abk#'+j.id]))}S.items=S.items||SEED.items;['gc','tl','kt','ins','tc','kj'].forEach(k=>S[k]=S[k]||(k=='ins'||k=='tc'||k=='kj'?[]:{}));S.geo=S.geo||{};S.users=S.users||{};if(!S.vk)S.vk=JSON.parse(JSON.stringify(SEEDVK))}
-const stTxt=s=>({off:'Drive: atur',idle:'Sambungkan Drive',sync:'Menyinkronkan…',ok:'Tersinkron '+STM,exp:'Sambungkan ulang',err:'Gagal sinkron'})[s]||'';
+const stTxt=s=>({off:'Belum tersambung',idle:'Belum tersambung',sync:'Menyinkronkan…',ok:'Tersinkron '+STM,exp:'Sambungkan ulang',err:'Gagal sinkron'})[s]||'';
 const stCol=s=>s=='err'||s=='exp'?'var(--bad)':s=='ok'?'var(--ok)':'';
-function setSt(s,m){ST=s;STM=m||'';notify(s,m);{const t2=$('#synct2');if(t2){t2.textContent=stTxt(s);t2.parentNode.style.color=stCol(s)}}const b=$('#synct');if(!b)return;const T={off:'Drive: atur',idle:'Sambungkan Drive',sync:'Menyinkronkan…',ok:'Tersinkron '+STM,exp:'Sambungkan ulang',err:'Gagal sinkron'};b.textContent=T[s]||'';const w=$('#sync');if(w){w.title=m||'';w.style.color=s=='err'||s=='exp'?'var(--bad)':s=='ok'?'var(--ok)':'';document.body.dataset.sy=s=='err'||s=='exp'?'bad':s=='ok'?'ok':''}}
-const gis=()=>new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();let s=document.querySelector('#gis');if(!s){s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.append(s)}s.addEventListener('load',ok);s.addEventListener('error',()=>no(new Error('Gagal memuat Google Identity (cek internet)')))});
+function setSt(s,m){ST=s;STM=m||'';notify(s,m);{const t2=$('#synct2');if(t2){t2.textContent=stTxt(s);t2.parentNode.style.color=stCol(s)}}const b=$('#synct');if(!b)return;const T={off:'Belum tersambung',idle:'Belum tersambung',sync:'Menyinkronkan…',ok:'Tersinkron '+STM,exp:'Sambungkan ulang',err:'Gagal sinkron'};b.textContent=T[s]||'';const w=$('#sync');if(w){w.title=m||'';w.style.color=s=='err'||s=='exp'?'var(--bad)':s=='ok'?'var(--ok)':'';document.body.dataset.sy=s=='err'||s=='exp'?'bad':s=='ok'?'ok':''}}
+const gis=()=>new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();let s=document.querySelector('#gis');if(!s){s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.append(s)}s.addEventListener('load',ok);s.addEventListener('error',()=>no(new Error('Gagal memuat layanan masuk (cek internet)')))});
 function token(ia){return new Promise((ok,no)=>{
  if(TOK&&Date.now()<TEXP-60000)return ok(TOK);
  if(!CID())return no(new Error('Client ID belum diisi'));
@@ -2019,7 +2018,7 @@ function token(ia){return new Promise((ok,no)=>{
   callback:r=>{if(r.error)return no(new Error(r.error_description||r.error));TOK=r.access_token;TEXP=Date.now()+(r.expires_in||3600)*1000;C.on=1;saveC();ok(TOK)},
   error_callback:e=>no(new Error(e&&e.type||'popup'))}).requestAccessToken({prompt:C.on?'':'select_account consent'})},no)})}
 async function gd(url,o={},ia){const t=await token(ia);const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o.headers||{})}});
- if(r.status==401){TOK=null;throw new Error('expired')}if(!r.ok)throw new Error('Drive '+r.status+' '+(await r.text()).slice(0,140));return r}
+ if(r.status==401){TOK=null;throw new Error('expired')}if(!r.ok)throw new Error('Server '+r.status);return r}
 const pack=()=>JSON.stringify({v:1,saved:new Date().toISOString(),data:S});
 async function fileId(ia){if(C.fid)return C.fid;
  const q=encodeURIComponent("name='"+FN+"' and trashed=false");
@@ -2051,7 +2050,7 @@ async function upDrive(fn,buf,quiet){if(!GAS())return;
  try{const u=new Uint8Array(buf);let bin='';for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
   await gas({action:'putFile',name:fn,mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',data:btoa(bin)});
   return true}
- catch(e){XLS={ok:false,m:friendly(e)};xlShow();if(!quiet)toast('Excel gagal dikirim ke Drive: '+friendly(e).slice(0,60));return false}}
+ catch(e){XLS={ok:false,m:friendly(e)};xlShow();if(!quiet)toast('Excel gagal dikirim: '+friendly(e).slice(0,60));return false}}
 let XLS=null;function xlShow(){const d=$('#xls');if(d)d.innerHTML=XLS?XLS.ok?'<span class="ok">terkirim '+XLS.t+'</span>':'<span class="bad">gagal — '+esc(XLS.m)+'</span>':'belum pernah terkirim'}
 /* salinan Excel otomatis ke Drive: dulu 6 dtk setelah SETIAP simpan (±25 file, bikin halaman berat & server kebanjiran). Sekarang: tunggu 90 dtk tenang, paling sering sekali per 10 menit, dan tidak jalan saat form/unduhan sedang berjalan */
 let xt,xlBusy=false,xlLast=0;function schedXl(){clearTimeout(xt);const wait=Math.max(90000,xlLast+600000-Date.now());xt=setTimeout(()=>{if(!GAS()||!window.ExcelJS)return;if(ST!='ok'||xlBusy||XLB||SVBUSY||document.hidden){schedXl();return}xlBusy=true;xlLast=Date.now();xlSep(false).finally(()=>xlBusy=false)},wait)}
@@ -2060,10 +2059,10 @@ async function gas(body){
  try{const bd=JSON.stringify({key:gKey(),cv:APPV,...body});const r=await fetch(gUrl(),{method:'POST',redirect:'follow',signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:bd});
   try{const sd=Date.parse(r.headers.get('Date')||'');if(sd)CLKSKEW=Date.now()-sd}catch(e){}
   if(!r.ok)throw new Error('Server '+r.status);
-  try{j=await r.json()}catch(x){if(ac.signal.aborted)throw x;throw new Error('Balasan Apps Script bukan JSON (deploy ulang dengan akses "Anyone")')}}
+  try{j=await r.json()}catch(x){if(ac.signal.aborted)throw x;throw new Error('Balasan server tidak valid')}}
  catch(x){if(ac.signal.aborted)throw new Error('Server terlalu lama merespons');throw x}
  finally{clearTimeout(to)}
- if(!j.ok&&j.error!=='conflict'){if(j.error==='Aksi tidak dikenal'&&/Photo|File/.test(body.action||''))throw new Error('Script Apps Script belum diperbarui: tempel Code.gs terbaru lalu Deploy > Kelola deployment > Versi baru');throw new Error(j.error||'Gagal')}return j}
+ if(!j.ok&&j.error!=='conflict'){if(j.error==='Aksi tidak dikenal'&&/Photo|File/.test(body.action||''))throw new Error('Server belum diperbarui, hubungi admin');throw new Error(j.error||'Gagal')}return j}
 /* Data dasar penggabungan disimpan per tab. Kalau dibaca dari localStorage (dipakai bersama semua tab),
    tab lama menganggap isian tab lain "sudah dihapus" lalu menghapusnya dari server. */
 let GBASE=null,GVER=null,LP=null,NOVER=false;try{GBASE=JSON.parse(localStorage.getItem(BK))}catch(e){}
@@ -2205,8 +2204,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let lastSt='';
 function friendly(e){const m=String(e&&e.message||e||'');
  if(!navigator.onLine)return'Tidak ada koneksi internet';
- if(/Failed to fetch|NetworkError|Load failed/i.test(m))return'Tidak bisa menghubungi server Apps Script (cek internet, URL, atau akses "Anyone")';
- if(/JSON|Unexpected token/i.test(m))return'Balasan Apps Script tidak valid (pastikan deploy dengan akses "Anyone")';
+ if(/Failed to fetch|NetworkError|Load failed/i.test(m))return'Tidak bisa menghubungi server (cek internet)';
+ if(/JSON|Unexpected token/i.test(m))return'Balasan server tidak valid';
  return m}
 function notify(s,m){
  let bn=$('#sbanner');
@@ -2221,11 +2220,11 @@ function notify(s,m){
  else if(s=='ok'&&lastSt=='err')toast('Tersambung kembali ✓');
  lastSt=s;
  const d=$('#drs');if(d)d.textContent=s=='ok'?'tersinkron '+STM:bad?'tidak tersambung — '+(m||''):'menunggu'}
-function gasCard(){return`<div class="card"><h2>Penyimpanan data (Google Apps Script)</h2><p class="sub">Data disinkronkan otomatis ke Google Drive. Jika koneksi terputus, muncul peringatan merah di atas layar. Status: <b id="drs">${ST=='ok'?'tersinkron '+esc(STM):ST=='err'?'tidak tersambung — '+esc(STM):'menunggu'}</b></p>
-${GAS_KEY0?'':`<div class="f"><label>Kunci rahasia (isi sekali)<input id="gkey" type="password" size="30" value="${esc(C.key||'')}" placeholder="SECRET di Code.gs"></label></div>`}
-<p class="row" style="justify-content:flex-start;align-items:center;gap:10px;margin:12px 0 0"><span class="pill" style="display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:${stCol(ST)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg><span id="synct2">${esc(stTxt(ST))}</span></span><button class="btn acc" data-dr="gsync">Sinkron sekarang</button></p><p class="sub">Laporan Excel bulan terpilih dikirim ke folder <b>HSIMS KPI Laporan</b> sebagai file terpisah (Rekap, General Cleaning, Toilet Umum, Penyiapan Kamar, Inspeksi Vacant Clean), dan otomatis diperbarui beberapa detik setelah ada data yang ditambah atau diubah di web (tidak perlu dikirim manual). Status Excel: <b id="xls">belum pernah terkirim</b></p><p class="sub" hidden></p></div>`}
+function gasCard(){return`<div class="card"><h2>Penyimpanan data</h2><p class="sub">Data disinkronkan otomatis ke server. Jika koneksi terputus, muncul peringatan merah di atas layar. Status: <b id="drs">${ST=='ok'?'tersinkron '+esc(STM):ST=='err'?'tidak tersambung — '+esc(STM):'menunggu'}</b></p>
+${GAS_KEY0?'':`<div class="f"><label>Kunci rahasia (isi sekali)<input id="gkey" type="password" size="30" value="${esc(C.key||'')}" placeholder="Kunci"></label></div>`}
+<p class="row" style="justify-content:flex-start;align-items:center;gap:10px;margin:12px 0 0"><span class="pill" style="display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:${stCol(ST)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg><span id="synct2">${esc(stTxt(ST))}</span></span><button class="btn acc" data-dr="gsync">Sinkron sekarang</button></p><p class="sub">Laporan Excel bulan terpilih dikirim ke server sebagai file terpisah (Rekap, General Cleaning, Toilet Umum, Penyiapan Kamar, Inspeksi Vacant Clean), dan otomatis diperbarui beberapa detik setelah ada data yang ditambah atau diubah di web (tidak perlu dikirim manual). Status Excel: <b id="xls">belum pernah terkirim</b></p><p class="sub" hidden></p></div>`}
 function sched(){if(!C.on||!ON())return;clearTimeout(timer);timer=setTimeout(()=>sync(false),2500)}
-function driveCard(){return`<div class="card"><h2>Google Drive (penyimpanan data)</h2><p class="sub">Data disimpan sebagai berkas <b>${FN}</b> di Google Drive dan digabung otomatis antar perangkat. Status: <b id="drs">${ST=='ok'?'tersinkron '+STM:C.on?'terhubung':'belum terhubung'}</b></p>
+function driveCard(){return'';return`<div class="card"><h2>Google Drive (penyimpanan data)</h2><p class="sub">Data disimpan sebagai berkas <b>${FN}</b> di Google Drive dan digabung otomatis antar perangkat. Status: <b id="drs">${ST=='ok'?'tersinkron '+STM:C.on?'terhubung':'belum terhubung'}</b></p>
 <div class="f"><label>OAuth Client ID<input id="cid" size="46" value="${esc(CID())}" placeholder="xxxx.apps.googleusercontent.com"></label><label>File ID (kosong = otomatis)<input id="fid" size="34" value="${esc(C.fid||'')}"></label><label>Akses<select id="full"><option value="" ${C.full?'':'selected'}>drive.file · hanya berkas buatan aplikasi (1 akun)</option><option value="1" ${C.full?'selected':''}>drive · berkas yang dibagikan (banyak akun)</option></select></label></div>
 <p class="row" style="justify-content:flex-start;margin:12px 0 0"><button class="btn acc" data-dr="sync">Sambungkan & sinkron</button><button class="btn" data-dr="off">Putuskan</button>${C.fid?`<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(C.fid)}/view">Buka di Drive</a>`:''}</p>
 <p class="sub">Panduan lengkap: lihat SETUP-GoogleDrive.md. Client ID bukan rahasia, tetapi harus diberi izin origin <b>${esc(location.origin)}</b> di Google Cloud.</p></div>`}
@@ -2234,9 +2233,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dr]');if(!
  if(a=='gxl'){if(!GAS()){toast('Belum tersambung');return}toast('Membuat & mengirim Excel…');xlSep(true);return}
  if(a=='sync'&&gUrl()){if(!GAS())page='data',F=null,draw();sync(true);return}
  if(a=='gsync'){if(!GAS()){toast('Isi URL dan kunci dulu');return}C.on=1;saveC();sync(true);return}
- if(a=='goff'){C.key='';C.on=0;saveC();setSt(CID()?'idle':'off');page='data';F=null;draw();toast('Terputus dari Apps Script');return}
+ if(a=='goff'){C.key='';C.on=0;saveC();setSt(CID()?'idle':'off');page='data';F=null;draw();toast('Terputus dari server');return}
  if(a=='sync'){if(!CID()){page='data';F=null;draw();return toast('Isi Client ID dulu')}sync(true)}
- if(a=='off'){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK)}catch(x){}TOK=null;C.on=0;saveC();setSt(CID()?'idle':'off');const s=$('#drs');if(s)s.textContent='belum terhubung';toast('Terputus dari Drive')}});
+ if(a=='off'){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK)}catch(x){}TOK=null;C.on=0;saveC();setSt(CID()?'idle':'off');const s=$('#drs');if(s)s.textContent='belum terhubung';toast('Terputus dari server')}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id=='gurl'||t.id=='gkey'){GBASE=null;C[t.id=='gurl'?'url':'key']=t.value.trim();try{localStorage.removeItem(BK)}catch(x){}C.on=GAS()?1:0;saveC();setSt(ON()?'idle':'off');if(GAS())sync(true);return}
  if(t.id=='cid'){C.cid=t.value.trim();C.on=0;TOK=null;saveC();setSt(CID()?'idle':'off')}
@@ -2348,7 +2347,7 @@ async function autoBackup(){
   const r=await gas({action:'putFile',name:'hsims-backup_'+key+'.xlsx',mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',data:btoa(bin)});
   if(r&&r.ok===false)throw new Error(r.error||'gagal');
   S.bkm={d:key,h,t:Date.now()};save();_bkFail=0;
- }catch(e){console.error('autoBackup',e);if(++_bkFail==3&&typeof isAdmin=='function'&&isAdmin())toast('Cadangan otomatis ke Drive gagal: '+String(e.message||e).slice(0,60),4000)}finally{if(_bkRun)xlBusy=false;_bkRun=false}}
+ }catch(e){console.error('autoBackup',e);if(++_bkFail==3&&typeof isAdmin=='function'&&isAdmin())toast('Cadangan otomatis gagal: '+String(e.message||e).slice(0,60),4000)}finally{if(_bkRun)xlBusy=false;_bkRun=false}}
 setTimeout(autoBackup,20000);setInterval(autoBackup,60000);
 norm();PREV=_cl(S);lock(!authed());
 
@@ -2524,7 +2523,7 @@ function sgHR(wb){const Y=M.slice(0,4),ws=wb.addWorksheet('Data High Risk '+Y),B
  [['B21','Di Laporkan Oleh',1],['C21','Di periksa dan diketahui Oleh :',1],['B25','Hartoyo',1],['C25','Fajriansyah',1],['B26','Site Commander CSI'],['C26','HSD Coordinator']].forEach(([a,v,b])=>{const z=ws.getCell(a);z.value=v;z.font={name:'Calibri',size:12,bold:!!b};z.alignment={horizontal:'center',vertical:'middle'}});
  ws.getColumn(1).width=4;ws.getColumn(2).width=28.4;ws.getColumn(3).width=17;ws.getColumn(4).width=17.3;for(let k=5;k<=35;k++)ws.getColumn(k).width=6.5;ws.getColumn(36).width=15.4;ws.getColumn(37).width=11.3;ws.getRow(4).height=33;
  const w2=wb.addWorksheet('Checklist '+MN[+M.slice(5)-1]);w2.addRow(['CHECKLIST HIGH RISK AREA – '+MN[+M.slice(5)-1].toUpperCase()+' '+Y]).font={bold:true,size:14};w2.addRow([]);
- const hr=w2.addRow(['No','Tanggal','Slot (2 jam)','Area High Risk','Petugas','Status','Dicatat','Keterangan','Foto (Drive)']);hr.font={bold:true};hr.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
+ const hr=w2.addRow(['No','Tanggal','Slot (2 jam)','Area High Risk','Petugas','Status','Dicatat','Keterangan','Foto']);hr.font={bold:true};hr.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
  ptRec('SG-05').slice().sort((a,b)=>a.date.localeCompare(b.date)||a.slot-b.slot||a.ts.localeCompare(b.ts)).forEach((r,i)=>w2.addRow([i+1,r.date.split('-').reverse().join('/'),slotLbl(r.slot,'SG-05'),r.n,r.p,r.st=='tidak'?'Tidak aman':r.st=='aman'?'Aman':'–',r.ts,r.ket||'',(r.ph||[]).length?'Foto tersimpan di aplikasi HSIMS':'–']).eachCell(z=>z.border=XBOX));
  [6,12,16,34,18,14,20,34,14].forEach((w,i)=>w2.getColumn(i+1).width=w)}
 const _vBsg=vBuild;
@@ -2870,7 +2869,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};
    S.tov=S.tov||{};S.tov[v]={file:f.name,up:nowS(),by:authed(),mp:res.mp,rows:res.rows,emp:res.emp,ttl:res.ttl};draw();saveW(()=>{});toast(v+': '+res.rows.length+' karyawan resign terbaca · total MP '+res.mp,3500)}catch(er){toast('Gagal membaca Excel: '+String(er&&er.message||er).slice(0,70),4500)}return}
  if(d.msst){const q=msRec()[d.msst]=msRec()[d.msst]||{};q.s=t.value;q.by=authed();q.ts=nowS();if(!t.value)delete msRec()[d.msst];draw();saveW(()=>{});return}
  if(d.msct){const q=msRec()[d.msct]=msRec()[d.msct]||{};q.cat=t.value;save();return}
- if(d.msph){const f=t.files[0],id=d.msph;if(!f)return;if(!GAS())return toast('Drive belum tersambung');try{toast('Mengunggah foto…',3000);const u=URL.createObjectURL(f),img=await shrink(u,1280,.72);URL.revokeObjectURL(u);const x=msList().find(z=>z.id==id),r=await gas({action:'putPhoto',mime:'image/jpeg',name:'Mesin_'+TODAY+'_'+String(x?x.nama:id).replace(/\W+/g,'-')+'_'+Date.now()+'.jpg',data:img.split(',')[1]});PHC.set(r.id,img);const q=msRec()[id]=msRec()[id]||{};q.ph=r.id;draw();saveW(()=>{});toast('Foto tersimpan ke Drive ✓')}catch(er){toast('Foto gagal: '+String(er.message||er).slice(0,60),4000)}}});
+ if(d.msph){const f=t.files[0],id=d.msph;if(!f)return;if(!GAS())return toast('Server belum tersambung');try{toast('Mengunggah foto…',3000);const u=URL.createObjectURL(f),img=await shrink(u,1280,.72);URL.revokeObjectURL(u);const x=msList().find(z=>z.id==id),r=await gas({action:'putPhoto',mime:'image/jpeg',name:'Mesin_'+TODAY+'_'+String(x?x.nama:id).replace(/\W+/g,'-')+'_'+Date.now()+'.jpg',data:img.split(',')[1]});PHC.set(r.id,img);const q=msRec()[id]=msRec()[id]||{};q.ph=r.id;draw();saveW(()=>{});toast('Foto tersimpan ✓')}catch(er){toast('Foto gagal: '+String(er.message||er).slice(0,60),4000)}}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-toxl],[data-totpl],[data-todel],[data-msadd],[data-msdel],[data-msxl],[data-msall],[data-abgo],[data-abxl],[data-abkadd],[data-abkdel]');if(!b)return;const d=b.dataset;
  if(d.abkadd){if(!isAdmin())return toast('Hanya admin yang bisa menambah karyawan');const nama=$('#abkn').value.trim().replace(/\s+/g,' ');if(!nama)return toast('Nama karyawan wajib diisi');if(abEmp().some(x=>trN(x.nama)==trN(nama)))return toast(nama+' sudah ada di daftar');
   S.abk=S.abk||[];S.abk.push({id:'k'+Date.now(),nama,jab:$('#abkj').value.trim(),by:authed(),ts:nowS()});draw();saveW(()=>{});toast(nama+' ditambahkan ✓');return}
@@ -2976,7 +2975,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};
  if(d.ckd){D=t.value||D;M=D.slice(0,7);CKSEL=null;draw();return}
  if(d.ckk){const[dt,id]=d.ckk.split('|');ckRec(dt,id).ket=t.value;save();return}
  if(d.ckby){const[dt,id]=d.ckby.split('|');ckRec(dt,id).by=t.value.trim();save();return}
- if(d.ckp){const fs=[...t.files];t.value='';if(!fs.length)return;if(!GAS())return toast('Drive belum tersambung, foto belum bisa diunggah',3500);const[dt,id,s]=d.ckp.split('|');if(dt>TODAY)return toast('Tanggal belum tiba');const o2=ckOcc(dt).find(z=>z.id==id),multi=o2&&o2.f=='Bulanan',use=multi?fs:fs.slice(0,1);
+ if(d.ckp){const fs=[...t.files];t.value='';if(!fs.length)return;if(!GAS())return toast('Server belum tersambung, foto belum bisa diunggah',3500);const[dt,id,s]=d.ckp.split('|');if(dt>TODAY)return toast('Tanggal belum tiba');const o2=ckOcc(dt).find(z=>z.id==id),multi=o2&&o2.f=='Bulanan',use=multi?fs:fs.slice(0,1);
   try{let n=0;for(const f of use){toast('Mengunggah foto '+(++n)+'/'+use.length+'...',3000);const u=URL.createObjectURL(f),img=await shrink(u,1280,.72);URL.revokeObjectURL(u);const r=await gas({action:'putPhoto',mime:'image/jpeg',name:'CleaningKitchen_'+dt+'_'+id+'_'+(s=='b'?'before':'after')+'_'+Date.now()+'_'+n+'.jpg',data:img.split(',')[1]});const rc=ckRec(dt,id);rc[s]=multi?[...ckIds(rc,s),r.id]:r.id;PHC.set(r.id,img)}const y=scrollY;draw();scrollTo(0,y);saveW(()=>{});toast(use.length+' foto '+(s=='b'?'before':'after')+' tersimpan')}catch(er){toast('Gagal mengunggah foto: '+String(er&&er.message||er).slice(0,70),4000)}}});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-ckgo]');if(g){D=g.dataset.ckgo;M=D.slice(0,7);CKSEL=null;draw();scrollTo(0,0);return}
  const b=e.target.closest('[data-ckdone]');if(!b)return;const key=b.dataset.ckdone,[dt,id]=key.split('|');if(dt>TODAY)return toast('Tanggal belum tiba');
@@ -3181,7 +3180,7 @@ function hfLepas(j,done){const d=new Set(done);
  hfRows(j).forEach(x=>{if(j=='rn'){if((x.ph||[]).some(i=>d.has(i)))x.ph=x.ph.filter(i=>!d.has(i))}else if(d.has(x.ph))x.ph=''});done.forEach(i=>PHC.delete(i))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hf]');if(!b)return;const j=b.dataset.hf,nm=j=='rn'?'patroli rawat inap':'absen karyawan';
  if(!isAdmin())return toast('Hanya admin yang bisa menghapus foto');
- if(!GAS())return toast('Drive belum tersambung');
+ if(!GAS())return toast('Server belum tersambung');
  b.disabled=true;let n=0,total=0;
  try{await syncGAS();if(ST=='err')throw new Error(STM||'Gagal sinkron');
   const ids=hfIds(j);total=ids.length;
@@ -3190,7 +3189,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-hf]'
    for(let i=0;i<total;i+=20){b.textContent='Menghapus '+i+' dari '+total+'…';
     const r=await gas({action:'delPhoto',ids:ids.slice(i,i+20)});
     if(r.done&&r.done.length){hfLepas(j,r.done);n+=r.done.length;obPrune();saveW(()=>{})}}
-   toast(n+' dari '+total+' foto dipindah ke Sampah Drive'+(n<total?', sisanya gagal':''),5000)}
+   toast(n+' dari '+total+' foto dihapus'+(n<total?', sisanya gagal':''),5000)}
  }catch(er){toast('Gagal menghapus: '+friendly(er).slice(0,70),5000)}
  b.disabled=false;draw()});
 {const _abs=V.abs;V.abs=()=>_abs()+hfBtn('ab')}
@@ -3199,7 +3198,7 @@ const PH_SCOPE={all:['gc','ins'],gc:['gc'],ins:['ins']};
 const phIn=(x,m)=>!!x&&String(x.date||'').startsWith(m);
 function xlPhOpt(k){
  if(!PH_SCOPE[k]||!isAdmin()||!GAS())return'';
- return`<label class="sub" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" class="xlph" checked style="margin-top:3px"><span><b style="color:var(--bad)">Otomatis hapus foto di Google Drive setelah diunduh</b> (hanya foto yang berhasil masuk ke Excel). Data dan isian tetap ada. Hilangkan centang kalau mau unduh saja.</span></label>`}
+ return`<label class="sub" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" class="xlph" checked style="margin-top:3px"><span><b style="color:var(--bad)">Otomatis hapus foto di server setelah diunduh</b> (hanya foto yang berhasil masuk ke Excel). Data dan isian tetap ada. Hilangkan centang kalau mau unduh saja.</span></label>`}
 function phScan(k,m){
  const sc=PH_SCOPE[k]||[],ids=new Set(),add=v=>{if(v&&typeof v=='string')ids.add(v)};let tcN=0;
  if(sc.includes('gc'))Object.values(((S.gc||{})[m])||{}).forEach(r=>Object.values((r&&r.ph)||{}).forEach(p=>{if(p)['b','g','a'].forEach(q=>add(p[q]))}));
@@ -3216,7 +3215,7 @@ function phInfoHapus(n,total,sisa,err){
  const ok=n==total&&!err;
  o.innerHTML='<div role="alertdialog" style="background:var(--panel);color:var(--ink);width:min(420px,100%);border-radius:18px;padding:20px;line-height:1.6"><h2 style="margin:0 0 8px"></h2><div class="t" style="white-space:pre-line"></div><div style="text-align:right;margin-top:14px"><button type="button" class="btn acc">OK</button></div></div>';
  o.querySelector('h2').textContent=ok?'✅ Foto sudah terhapus':n?'⚠️ Sebagian foto terhapus':'❌ Foto belum terhapus';
- const L=[n+' dari '+total+' foto dipindah ke Sampah Google Drive.'];
+ const L=[n+' dari '+total+' foto dihapus.'];
  if(n<total)L.push((total-n)+' foto belum terkonfirmasi terhapus.');
  if(sisa)L.push(sisa+' foto lain tidak dihapus karena tidak masuk ke Excel (gagal dimuat / pekerjaan belum selesai).');
  if(err)L.push('Error: '+err);
@@ -3225,7 +3224,7 @@ function phInfoHapus(n,total,sisa,err){
  o.querySelector('button').onclick=()=>o.remove();document.body.append(o)}
 async function xlPhotoPurge(k){
  if(!isAdmin())return toast('Hanya admin yang bisa menghapus foto');
- if(!GAS())return toast('Drive belum tersambung');
+ if(!GAS())return toast('Server belum tersambung');
  if(XLB||SVBUSY)return toast('Masih ada proses berjalan, tunggu sebentar',3000);
  const m=M,P=phScan(k,m);
  await xl(k);
