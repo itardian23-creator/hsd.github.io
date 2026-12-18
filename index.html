@@ -2691,7 +2691,8 @@ function woCard(o,adm){
 V.wo=()=>{const L=woList().slice().sort((a,b)=>String(b.no).localeCompare(a.no)),adm=isAdmin(),d=WO.d,F=WO.f,
  sh=L.filter(o=>F=='all'||(F=='done'?o.s>4:o.s==+F)),cnt=k=>L.filter(o=>k=='all'||(k=='done'?o.s>4:o.s==+k)).length;
  setTimeout(woHydrate,60);
- return`<div class="row"><div><p class="eyebrow">WO · Housekeeping · PT Provices Indonesia</p><h1>HSD Work / Repair Order</h1></div></div>
+ return`<div class="row"><div><p class="eyebrow">WO · Housekeeping · PT Provices Indonesia</p><h1>HSD Work / Repair Order</h1></div>${mbar()}</div>
+${(()=>{const c=woCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><div class="sub">WO · Bobot SLA ${WOW}% · Target 100% Work Order selesai</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} order bulan ${MU()} selesai · otomatis masuk skor SLA Provices dan Dashboard</div></div>`})()}
 <div class="card"><h2>1 · Input permintaan baru</h2><p class="sub">Isi data requester, lampirkan foto kerusakan, lalu minta requester menandatangani.</p>
 <div class="f"><label>Item (jenis kerja) *<input data-wod="item" size="22" value="${esc(d.item)}" placeholder="mis. Perbaikan pintu"></label><label>Unit requester *<input data-wod="unit" size="18" value="${esc(d.unit)}"></label><label>Nama requester *<input data-wod="nama" size="18" value="${esc(d.nama)}"></label></div>
 <div class="sub" style="margin-top:12px">Foto kerusakan <span class="sub">(opsional · maks. 5)</span></div>${woPhs(d.ph,'new',true)}
@@ -2720,12 +2721,20 @@ function woSig(cb,ttl){const o=document.createElement('div');o.style.cssText='po
  c.onpointerup=c.onpointercancel=()=>{dn=false};
  o.querySelector('#wosigr').onclick=()=>{clr();inked=false};o.querySelector('#wosigx').onclick=()=>o.remove();
  o.querySelector('#wosigok').onclick=async()=>{if(!inked)return toast('Tanda tangan masih kosong');let u;try{u=await shrink(c.toDataURL('image/jpeg',.9),420,.7)}catch(er){return toast('TTD gagal disimpan')}o.remove();cb(u)}}
+const woMonth=()=>woList().filter(o=>String(o.date).startsWith(M)).sort((a,b)=>String(a.no).localeCompare(b.no));
+async function woBuild(){const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';const ws=wb.addWorksheet('Work-Repair Order');
+ ws.addRow(['HSD WORK / REPAIR ORDER – PT PROVICES INDONESIA – '+MU()]).font={bold:true,size:14};ws.addRow([]);
+ const h=ws.addRow(['No WO','Tanggal','Item','Unit requester','Nama requester','Status','No PR','Status PR','Vendor','Status vendor','Estimasi selesai','Tgl selesai','Verifikator','Diverifikasi','Foto sebelum','Foto sesudah','TTD requester','TTD verifikator','Catatan']);h.font={bold:true};h.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
+ const img=(d,r,c)=>{if(!d||!/^data:image\/jpeg/.test(d))return;try{const id=wb.addImage({base64:d,extension:'jpeg'});ws.addImage(id,{tl:{col:c,row:r-1},ext:{width:96,height:44}})}catch(e){console.error(e)}};
+ woMonth().forEach(o=>{const r=ws.addRow([o.no,o.date,o.item,o.unit,o.nama,woLbl(o),woGet(o,'pr.no'),woGet(o,'pr.st'),woGet(o,'vd.name'),woGet(o,'vd.st'),woGet(o,'vd.est'),woGet(o,'dn.date'),woGet(o,'dn.by'),woGet(o,'dn.ver')?'Ya':'Belum',(o.ph||[]).length?(o.ph.length+' foto tersimpan di aplikasi HSIMS'):'–',((o.dn||{}).ph||[]).length?(o.dn.ph.length+' foto tersimpan di aplikasi HSIMS'):'–','','',[woGet(o,'pr.cat'),woGet(o,'vd.cat'),woGet(o,'dn.cat')].filter(Boolean).join(' | ')]);r.eachCell(z=>z.border=XBOX);r.height=48;r.alignment={vertical:'middle',wrapText:true};img(o.sig,r.number,16);img(woGet(o,'dn.sig'),r.number,17)});
+ [16,12,24,20,20,16,16,18,20,18,14,14,18,12,24,24,16,16,40].forEach((x,i)=>ws.getColumn(i+1).width=x);
+ return['KPI-Work-Repair-Order-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
 async function woXl(){if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');
- const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';const ws=wb.addWorksheet('Work-Repair Order');ws.addRow(['HSD WORK / REPAIR ORDER – PT PROVICES INDONESIA']).font={bold:true,size:14};ws.addRow([]);
- const h=ws.addRow(['No WO','Tanggal','Item','Unit requester','Nama requester','Status','No PR','Status PR','Vendor','Status vendor','Estimasi selesai','Tgl selesai','Verifikator','Diverifikasi','Catatan']);h.font={bold:true};h.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
- woList().slice().sort((a,b)=>String(a.no).localeCompare(b.no)).forEach(o=>ws.addRow([o.no,o.date,o.item,o.unit,o.nama,woLbl(o),woGet(o,'pr.no'),woGet(o,'pr.st'),woGet(o,'vd.name'),woGet(o,'vd.st'),woGet(o,'vd.est'),woGet(o,'dn.date'),woGet(o,'dn.by'),woGet(o,'dn.ver')?'Ya':'Belum',[woGet(o,'pr.cat'),woGet(o,'vd.cat'),woGet(o,'dn.cat')].filter(Boolean).join(' | ')]).eachCell(z=>z.border=XBOX));
- [16,12,24,20,20,16,16,18,20,18,14,14,18,12,40].forEach((x,i)=>ws.getColumn(i+1).width=x);
- try{dl('KPI-Work-Repair-Order-'+TODAY+'.xlsx',await wb.xlsx.writeBuffer())}catch(er){toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}}
+ try{const[fn,buf]=await woBuild();dl(fn,buf);if(GAS())upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}}
+function woReport(){const L=woMonth(),n=k=>L.filter(o=>k=='done'?o.s>4:o.s==k).length,lk=a=>(a||[]).length?a.map((p,i)=>`<a href="#" data-phv="${esc(p.id)}">Foto${a.length>1?' '+(i+1):''}</a>`).join(' '):'–';
+ return`<div class="card"><div class="row"><h2>WO · Work / Repair Order ${MU()}</h2>${isAdmin()&&L.length?'<button class="btn sm acc" data-woa="xl">Unduh Excel</button>':''}</div><div class="grid" style="margin-top:10px"><div class="card"><div class="sub">Total order</div><div class="big">${L.length}</div></div><div class="card"><div class="sub">Menunggu PR</div><div class="big">${n(2)}</div></div><div class="card"><div class="sub">Proses vendor</div><div class="big">${n(3)}</div></div><div class="card"><div class="sub">Repair berjalan</div><div class="big">${n(4)}</div></div><div class="card"><div class="sub">Selesai</div><div class="big ok">${n('done')}</div></div></div><div class="tw" style="margin-top:12px"><table><tr><th>No WO</th><th>Tgl</th><th>Item</th><th>Unit</th><th>Requester</th><th>Status</th><th>No PR</th><th>Vendor</th><th>Tgl selesai</th><th>Foto sebelum</th><th>Foto sesudah</th></tr>${L.map(o=>`<tr><td>${esc(o.no)}</td><td>${esc(o.date.slice(8))}/${esc(o.date.slice(5,7))}</td><td>${esc(o.item)}</td><td>${esc(o.unit)}</td><td>${esc(o.nama)}</td><td><span class="pill ${woCls(o)}">${woLbl(o)}</span></td><td>${esc(woGet(o,'pr.no'))||'–'}</td><td>${esc(woGet(o,'vd.name'))||'–'}</td><td>${esc(woGet(o,'dn.date'))||'–'}</td><td>${lk(o.ph)}</td><td>${lk((o.dn||{}).ph)}</td></tr>`).join('')||'<tr><td colspan="11" class="sub">Belum ada Work / Repair Order bulan ini.</td></tr>'}</table></div></div>`}
+/* ikut masuk "Unduh Semua Laporan" + cadangan Drive */
+{const _vxW=vxAll;vxAll=async function(){const a=await _vxW();let b=[0,0];try{if(woMonth().length&&window.ExcelJS){b[1]=1;const[fn,buf]=await woBuild();if(await upDrive(fn,buf,true)===true)b[0]=1}}catch(e){console.error(e)}return[a[0]+b[0],a[1]+b[1]]}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-woa]');if(!b)return;e.preventDefault();const[a,x,y]=b.dataset.woa.split('|'),O=id=>woList().find(o=>o.id==id);
  if(a=='sig')return woSig(u=>{WO.d.sig=u;woKeep()});
  if(a=='sigdn'){const o=O(x);if(!o)return;return woSig(u=>{woSet(o,'dn.sig',u);o.ts=nowS();woKeep(()=>saveBg(()=>{}))},'Tanda tangan verifikator (requester)')}
@@ -2926,11 +2935,11 @@ V.dash=()=>{let h=_dsh();[['Housekeeping · Provices',[]],[(VP.Sodexo||[])[1],[]
   const c=ks.filter(allowed).map(k=>{const x=mgVal(k);return`<button type="button" data-go="${k}" title="${esc(x.d)}"><span><span class="dc">${x.code}</span> ${DXL[k]}</span><b class="${x.cls}">${esc(x.txt)}</b></button>`}).join('');
   if(c)h=h.slice(0,z)+'<div class="dxt">'+c+'</div>'+h.slice(z)});return h};
 let XT='';
-const _rep3=V.rep;V.rep=()=>{const h=_rep3();if(!TRV.includes(repV))return h;const ex=repV=='Provices'?[['to','TO · Turnover'],['ms','MS · Mesin']]:repV=='CSI'?[['to','TO · Turnover'],['ab','AB · Absen karyawan']]:[['to','TO · Turnover']];
+const _rep3=V.rep;V.rep=()=>{const h=_rep3();if(!TRV.includes(repV))return h;const ex=repV=='Provices'?[['to','TO · Turnover'],['ms','MS · Mesin'],['wo','WO · Work / Repair Order']]:repV=='CSI'?[['to','TO · Turnover'],['ab','AB · Absen karyawan']]:[['to','TO · Turnover']];
  if(!ex.some(x=>x[0]==XT))XT='';const strip=`<div class="tgl" style="justify-self:start;flex-wrap:wrap"><button data-xt="" class="${XT?'':'on'}">Rekap KPI</button>${ex.map(([k,n])=>`<button data-xt="${k}" class="${XT==k?'on':''}">${n}</button>`).join('')}</div>`;
  const i=h.indexOf('<div class="card">');if(i<0)return h+strip;const hd=h.slice(0,i);
  if(!XT)return hd+strip+h.slice(i);
- const cut=(s,re)=>s.replace(re,'');let body=XT=='to'?toCard(repV):XT=='ra'?pkReport():XT=='ms'?msReport():cut(V.abs(),/^<div class="row">.*?<\/div><div class="card"><h2>Absen hari ini.*?<\/div><div class="card">/s).replace(/^/,'<div class="card">');
+ const cut=(s,re)=>s.replace(re,'');let body=XT=='to'?toCard(repV):XT=='ra'?pkReport():XT=='wo'?woReport():XT=='ms'?msReport():cut(V.abs(),/^<div class="row">.*?<\/div><div class="card"><h2>Absen hari ini.*?<\/div><div class="card">/s).replace(/^/,'<div class="card">');
  return hd+strip+body};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-xt]');if(b){XT=b.dataset.xt;const y=scrollY;draw();scrollTo(0,y);return}if(e.target.closest('[data-rk],[data-rkv],[data-rv]'))XT=''},true);
 const _slaX=V.sla;V.sla=()=>{let h=_slaX();const a=h.indexOf('Rincian '),z=a<0?-1:h.indexOf('</table>',a);if(z<0)return h;
@@ -3200,12 +3209,20 @@ function xv(pg,m){m=m||M;const q=XKM[pg];if(!q)return null;const vd=q[0],t=q[1],
  if(t=='AB'){const c=abCalc(m);if(!c.d)return null;const v=Math.min(1,c.n/c.d);return{...base,n:c.n,d:c.d,v,txt:P(c.n,c.d),s:v*100,w:ABW,tg:'100%'}}
  const d=trDm(vd,m);if(!d||!d.rows.length)return null;const z=trSt(d.rows),v=Math.min(1,z.y/z.n);return{...base,n:z.y,d:z.n,v,txt:P(z.y,z.n),s:v*100,w:TRW,tg:'100%'}}
 {const _k=DSHK;DSHK=()=>{const a=_k();XKL.forEach(([pg,vd])=>{if(allowed(pg))a.push({pg,code:XKM[pg][1],name:XNM[XKM[pg][1]],g:vd,x:1})});return a}}
+/* ===== Work / Repair Order (Provices): Dashboard, Rekap KPI, Skor Vendor SLA. Capaian = WO selesai / total WO bulan itu (bobot WOW% = usulan) ===== */
+const WOW=10;
+function woCalc(m){const L=woList().filter(o=>String(o.date).startsWith(m||M));return{n:L.filter(o=>o.s>4).length,d:L.length}}
+XKM.wo=['Provices','WO'];XNM.WO='Work / Repair Order';XKL.splice(XKL.findIndex(q=>q[0]=='msn')+1,0,['wo','Provices']);XMON.wo=1;
+{const _x=xv;xv=function(pg,m){if(pg=='wo'){const c=woCalc(m);if(!c.d)return null;const v=c.n/c.d;return{code:'WO',name:XNM.WO,n:c.n,d:c.d,v,txt:P(c.n,c.d),s:v*100,w:WOW,tg:'100%'}}return _x.apply(this,arguments)}}
+{const _t=trIt;trIt=function(v,m,it){_t(v,m,it);if(v=='Provices'){const c=woCalc(m);if(c.d)it.push([WOW,c.n/c.d*100])}}}
+{const _g=mgVal;mgVal=function(k){if(k=='wo'){const c=woCalc();return{code:'WO',txt:P(c.n,c.d),cls:c.d?c.n/c.d>=TGT?'ok':c.n/c.d>=.9?'warn':'bad':'',d:'Work Order selesai / total order bulan ini'}}return _g.apply(this,arguments)}}
+{const _s=V.sla;V.sla=()=>{let h=_s();const a=h.indexOf('Rincian '),z=a<0?-1:h.indexOf('</table>',a);if(z<0)return h;const c=woCalc();return h.slice(0,z)+`<tr><td>Provices</td><td>WO Work / Repair Order</td><td>100%</td><td>${WOW}%</td><td>${P(c.n,c.d)}</td><td>${c.d?f1(c.n/c.d*100):'–'}</td></tr>`+h.slice(z)}}
 {const _dv=dayVal;dayVal=function(pg,date){if(pg=='abs'){if(date>TODAY)return null;return{n:abRec(date.slice(0,7)).some(x=>x.date==date)?1:0,d:1}}return _dv(pg,date)}}
 /* Rekap KPI: tambahkan baris TO/MS/AB/TR (+ Bobot, Skor, skor vendor untuk Provices) */
 {const _r=V.rep;V.rep=()=>{let h=_r();if(typeof XT!='undefined'&&XT)return h;const v=repV;if(!['Provices','Sodexo','CSI'].includes(v))return h;
  const a=h.indexOf('<th>Kode</th><th>Indikator</th>');if(a<0)return h;const z=h.indexOf('</table>',a);if(z<0)return h;
  const rows=XKL.filter(q=>q[1]==v).map(([pg])=>{const x=xv(pg),t=XKM[pg][1],cls=x?(x.v>=TGT?'ok':x.v>=.9?'warn':'bad'):'';
-  return`<tr><td>${t}</td><td>${XNM[t]}</td><td>${x?x.n:''}</td><td>${x?x.d:''}</td><td class="${cls}">${x?x.txt:'–'}</td><td>${x?x.tg:(t=='TO'?'≤ '+TOT*100+'%':'100%')}</td><td>${x?x.w:({TO:TOW,MS:MSW,AB:ABW,TR:TRW})[t]}%</td><td>${x?f1(x.s):'–'}</td></tr>`}).join('');
+  return`<tr><td>${t}</td><td>${XNM[t]}</td><td>${x?x.n:''}</td><td>${x?x.d:''}</td><td class="${cls}">${x?x.txt:'–'}</td><td>${x?x.tg:(t=='TO'?'≤ '+TOT*100+'%':'100%')}</td><td>${x?x.w:({TO:TOW,MS:MSW,AB:ABW,TR:TRW,WO:WOW})[t]}%</td><td>${x?f1(x.s):'–'}</td></tr>`}).join('');
  let seg=h.slice(a,z);
  if(v=='Provices'){seg=seg.replace('<th>Target</th></tr>','<th>Target</th><th>Bobot</th><th>Skor</th></tr>').replace(/<tr><td>(HK-\d\d)<\/td>(.*?)<\/tr>/g,(m0,code,rest)=>{const k=Object.keys(INFO).find(q=>INFO[q][0]==code),c=k?CALC[k](M):{n:0,d:0};return`<tr><td>${code}</td>${rest}<td>${HW[k]}%</td><td>${c.d?f1(Math.min(100,c.n/c.d*100)):'–'}</td></tr>`});
   const s=vs('Provices',M),r=rate(s);seg+=rows+`<tr><td colspan="7"><b>Skor vendor Provices</b></td><td><b class="${r[1]}">${f1(s)} (${r[0]})</b></td></tr>`}
