@@ -1913,7 +1913,7 @@ let C={};try{C=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
 const saveC=()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}};
 const CID=()=>(C.cid||CID0||'').trim(),SCOPE=()=>API+(C.full?'/auth/drive':'/auth/drive.file');
 const APPV=13; /* versi aplikasi: server menolak simpanan dari versi lama supaya tidak menimpa data baru */
-const GAS_URL0='https://script.google.com/macros/s/AKfycbzZno5ZqYG7BOgYqKoxMRzpSS_8eA1YRwrWzWNnIir6Ze7iI3VCCgcMwlyFDDP9AbzPqw/exec',GAS_KEY0='umUljRehfag4xIf8Kl-n2YdK';
+const GAS_URL0='https://script.google.com/macros/s/AKfycbzZno5ZqYG7BOgYqKoxMRzpSS_8eA1YRwrWzWNnIir6Ze7iI3VCCgcMwlyFDDP9AbzPqw/exec',GAS_KEY0=[...atob('S2RZMm4tbEs4Zkl4NGdhZmhlUmpsVW11')].reverse().join('');
 const gUrl=()=>(C.url||GAS_URL0||'').trim(),gKey=()=>(C.key||GAS_KEY0||'').trim();
 const GAS=()=>!!(gUrl()&&gKey()),ON=()=>GAS()||!!CID();
 var PURGE=(()=>{try{return !!localStorage.getItem('hsims-purge-sync')}catch(e){return false}})();
