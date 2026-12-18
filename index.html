@@ -1913,7 +1913,8 @@ const CK='hsims-kpi-cfg',BK='hsims-kpi-base',FN='hsims-kpi-hk.json',API='https:/
 let C={};try{C=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
 const saveC=()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}};
 const CID=()=>(C.cid||CID0||'').trim(),SCOPE=()=>API+(C.full?'/auth/drive':'/auth/drive.file');
-const GAS_URL0='https://script.google.com/macros/s/AKfycbz_GtdnDxUVbH9nkmhDFBVqHFrMD-Jd6nQJc0Z1aX1CiQ5gmDMyVNtuAUcpsa0B7pOUfQ/exec',GAS_KEY0='umUljRehfag4xIf8Kl-n2YdK';
+const APPV=13; /* versi aplikasi: server menolak simpanan dari versi lama supaya tidak menimpa data baru */
+const GAS_URL0='https://script.google.com/macros/s/AKfycbzZno5ZqYG7BOgYqKoxMRzpSS_8eA1YRwrWzWNnIir6Ze7iI3VCCgcMwlyFDDP9AbzPqw/exec',GAS_KEY0='umUljRehfag4xIf8Kl-n2YdK';
 const gUrl=()=>(C.url||GAS_URL0||'').trim(),gKey=()=>(C.key||GAS_KEY0||'').trim();
 const GAS=()=>!!(gUrl()&&gKey()),ON=()=>GAS()||!!CID();
 var PURGE=(()=>{try{return !!localStorage.getItem('hsims-purge-sync')}catch(e){return false}})();
@@ -2056,7 +2057,7 @@ let XLS=null;function xlShow(){const d=$('#xls');if(d)d.innerHTML=XLS?XLS.ok?'<s
 let xt,xlBusy=false,xlLast=0;function schedXl(){clearTimeout(xt);const wait=Math.max(90000,xlLast+600000-Date.now());xt=setTimeout(()=>{if(!GAS()||!window.ExcelJS)return;if(ST!='ok'||xlBusy||XLB||SVBUSY||document.hidden){schedXl();return}xlBusy=true;xlLast=Date.now();xlSep(false).finally(()=>xlBusy=false)},wait)}
 async function gas(body){
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);let j;
- try{const bd=JSON.stringify({key:gKey(),...body});const r=await fetch(gUrl(),{method:'POST',redirect:'follow',signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:bd});
+ try{const bd=JSON.stringify({key:gKey(),cv:APPV,...body});const r=await fetch(gUrl(),{method:'POST',redirect:'follow',signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:bd});
   try{const sd=Date.parse(r.headers.get('Date')||'');if(sd)CLKSKEW=Date.now()-sd}catch(e){}
   if(!r.ok)throw new Error('Server '+r.status);
   try{j=await r.json()}catch(x){if(ac.signal.aborted)throw x;throw new Error('Balasan Apps Script bukan JSON (deploy ulang dengan akses "Anyone")')}}
@@ -2098,7 +2099,7 @@ async function syncGAS(ia){
      if(p.ok){GVER=p.version;pushed=true;PREV=_cl(S);GBASE=JSON.parse(after);LP=GBASE;obSent(sent);try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BK,after)}catch(e){}done=true;setSt('ok',new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));break}
      GVER=null;if(p.error!=='conflict')throw new Error(p.error||'Gagal menyimpan');continue}}
    const g=await gas({action:'get'}),rem=g.data;
-   const remTxt=rem?JSON.stringify(rem):'';const L0=_cl(S);S=rem?m3(GBASE||{},S,rem):S;norm();guardMerge(L0,rem,S);guardAll(L0,rem,S);PREV=_cl(S);const sent=obApply();const after=JSON.stringify(S);
+   const remTxt=rem?JSON.stringify(rem):'';const L0=_cl(S);S=rem?m3(GBASE||{},S,rem):S;/* daftar akun & menu hanya boleh diubah admin: perangkat non-admin selalu mengikuti server */try{if(rem&&rem.users&&!isAdmin())S.users=JSON.parse(JSON.stringify(rem.users))}catch(e){}norm();guardMerge(L0,rem,S);guardAll(L0,rem,S);PREV=_cl(S);const sent=obApply();const after=JSON.stringify(S);
    GVER=g.version;if(!rem||after!==remTxt){const p=await gas({action:'put',version:g.version,data:S,purge:PURGE});if(p.error==='conflict')continue;pushed=true;GVER=p.version}
    GBASE=JSON.parse(after);if(pushed)LP=GBASE;obSent(sent);
    /* S bisa sudah bertambah isian baru selama menunggu server, jadi simpan S terbaru */
@@ -2197,7 +2198,7 @@ addEventListener('beforeunload',e=>{if(SVBUSY||(GAS()&&obPending().length)){e.pr
 function kaFlush(){try{if(!GAS()||GVER==null||!GBASE||syncing)return;norm();obApply();const after=JSON.stringify(S);
  try{localStorage.setItem(KEY,after)}catch(e){}
  if(after===JSON.stringify(GBASE))return;
- const bd=JSON.stringify({key:gKey(),action:'put',version:GVER,data:S});if(bd.length>=60000)return;
+ const bd=JSON.stringify({key:gKey(),cv:APPV,action:'put',version:GVER,data:S});if(bd.length>=60000)return;
  fetch(gUrl(),{method:'POST',redirect:'follow',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:bd}).catch(()=>{})}catch(e){}}
 addEventListener('pagehide',kaFlush);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')kaFlush()});
@@ -3275,4 +3276,41 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-allzip]'))allZi
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||can()||!isDl(b))return;e.stopImmediatePropagation();e.preventDefault();toast('Unduh hanya untuk admin')},true);
  let q=0;const hide=()=>{q=0;if(can())return;document.querySelectorAll('button').forEach(b=>{if(isDl(b)&&b.style.display!='none')b.style.display='none'})};
  new MutationObserver(()=>{if(!q)q=requestAnimationFrame(hide)}).observe(document.body,{childList:true,subtree:true,characterData:true});hide()})();
+
+/* ===== RIWAYAT SKOR =====
+   Nilai KPI tiap bulan/hari disalin ke S.snap. Kalau periode itu SUDAH LEWAT dan data aslinya dihapus,
+   Dashboard dan Skor Vendor SLA memakai salinan ini, jadi tampilannya tidak hilang. Periode berjalan selalu dihitung langsung. */
+(()=>{
+ const pastM=m=>String(m)<TODAY.slice(0,7),pastD=d=>String(d)<TODAY;
+ const prim=o=>{const r={};Object.keys(o||{}).forEach(k=>{const v=o[k];if(v===null||['number','string','boolean'].includes(typeof v))r[k]=v});return r};
+ let tm=null;
+ const get=(a,b,c)=>{const o=S&&S.snap&&S.snap[a]&&S.snap[a][b];return o?o[c]:undefined};
+ const put=(a,b,c,v)=>{try{if(!S||typeof S!='object')return;const sn=S.snap=S.snap||{},o=(sn[a]=sn[a]||{})[b]=sn[a][b]||{};
+  if(JSON.stringify(o[c])===JSON.stringify(v))return;o[c]=v;
+  clearTimeout(tm);tm=setTimeout(()=>{try{save()}catch(e){}},4000)}catch(e){}};
+ Object.keys(CALC).forEach(k=>{const f=CALC[k];if(f._snap)return;
+  const g=function(m){const mm=m||M,r=f.apply(this,arguments);
+   if(r&&r.d){put('c',k,mm,[r.n,r.d]);return r}
+   if(pastM(mm)){const z=get('c',k,mm);if(z)return{n:z[0],d:z[1]}}return r};g._snap=1;CALC[k]=g});
+ {const f=vv;vv=function(k,m){const mm=m||M,r=f.apply(this,arguments);
+   if(r){put('v',k[0],mm,prim(r));return r}
+   if(pastM(mm)){const z=get('v',k[0],mm);if(z)return Object.assign({},z)}return r}}
+ {const f=xv;xv=function(pg,m){const mm=m||M,r=f.apply(this,arguments);
+   if(r){put('x',pg,mm,prim(r));return r}
+   if(pastM(mm)){const z=get('x',pg,mm);if(z)return Object.assign({},z)}return r}}
+ {const f=dayVal;dayVal=function(pg,date){const r=f.apply(this,arguments);
+   if(r&&r.d){put('d',pg,date,[r.n,r.d]);return r}
+   if(pastD(date)){const z=get('d',pg,date);if(z)return{n:z[0],d:z[1]}}return r}}
+ {const f=trIt;trIt=function(v,m,it){const mm=m||M,n0=it.length;f.apply(this,arguments);
+   if(it.length>n0){put('t',v,mm,it.slice(n0));return}
+   if(pastM(mm)){const z=get('t',v,mm);if(Array.isArray(z))z.forEach(x=>it.push(x.slice()))}}}
+ /* Salin nilai terbaru secara berkala (hanya admin) supaya salinan tidak ketinggalan saat bulan/hari berganti */
+ const prime=()=>{try{if(document.hidden||typeof isAdmin!='function'||!isAdmin())return;
+  const y=TODAY.slice(0,4),cur=TODAY.slice(0,7);
+  for(let i=1;i<=12;i++){const m=y+'-'+pd(i);if(m>cur)break;
+   Object.keys(CALC).forEach(k=>CALC[k](m));VK.forEach(k=>vv(k,m));Object.keys(XKM).forEach(p=>xv(p,m));VEN.forEach(([v])=>trIt(v,m,[]))}
+  const pgs=[...Object.keys(CALC),...VK.map(vkey)],pm=new Date(+TODAY.slice(0,4),+TODAY.slice(5,7)-2,1),pmk=pm.getFullYear()+'-'+pd(pm.getMonth()+1);
+  [pmk,cur].forEach(m=>{const n=Math.min(dim(m),m==cur?+TODAY.slice(8):99);for(let d=1;d<=n;d++){const dt=m+'-'+pd(d);pgs.forEach(p=>dayVal(p,dt))}})}catch(e){console.error('prime',e)}};
+ setTimeout(prime,8000);setInterval(prime,300000);
+})();
 </script></body></html>
