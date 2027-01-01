@@ -398,7 +398,9 @@ const roomOpts=(u,sel,cust)=>(KROOMS[u]||[]).map(r=>`<option ${r==sel?'selected'
 const PAGES=[['dash','Dashboard'],['gc','1 · General Cleaning'],['tl','2 · Toilet Umum'],['kt','3 · Penyiapan Kamar'],['ins','4 · Inspeksi Vacant Clean'],['trp','Training'],['fb1','1 · Food Hazard'],['fb2','2 · Kesalahan Diet'],['fb3','3 · Validasi QHSE'],['fb4','4 · Ala Carte'],['fb5','5 · Buka Puasa'],['fb6','6 · Pasien Baru'],['trs','Training'],['sg1','1 · Patroli Amano'],['sg2','2 · CCTV'],['sg3','3 · Patroli Ranap'],['sg4','4 · Perbantuan'],['sg5','5 · High Risk CCTV'],['trc','Training'],['sla','Skor Vendor SLA'],['rep','Laporan'],['all','Unduh Semua'],['data','Data'],['akun','Kelola Akun']];
 const MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const pd=n=>String(n).padStart(2,'0');const nowDay=()=>{const d=new Date();return d.getFullYear()+'-'+pd(d.getMonth()+1)+'-'+pd(d.getDate())};let TODAY=nowDay();
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+/* Migrasi nama vendor lama -> ICS, agar data yang sudah tersimpan tetap terbaca */
+function icsMig(o){const OLD='Prov'+'ices';if(!o||typeof o!='object')return o;Object.keys(o).forEach(k=>{let v=o[k];if(v===OLD)v=o[k]='ICS';else icsMig(v);if(!Array.isArray(o)&&k.includes(OLD)){const nk=k.split(OLD).join('ICS');if(!(nk in o))o[nk]=v;delete o[k]}});return o}
+let S;try{S=icsMig(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 S=S||{};S.items=S.items||SEED.items;['gc','tl','kt','ins','tc','kj'].forEach(k=>S[k]=S[k]||(k=='ins'||k=='tc'||k=='kj'?[]:{}));S.geo=S.geo||{};S.users=S.users||{};
 let page='dash',M=TODAY.slice(0,7),D=TODAY,gcMode='a',gcArea='';
 const save=()=>{if(typeof trackSave=='function')trackSave();if(typeof obPrune=='function')obPrune();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof sched=='function')sched()};
@@ -412,7 +414,7 @@ const gcIt=m=>S.items.filter(i=>(!i.s||m>=i.s)&&(!i.e||m<i.e));
 const isAdmin=()=>{try{const u=authed();return u=='admin'||((S.users||{})[u]||{}).r=='admin'}catch(e){return false}};
 /* Akun 'hsd': boleh mengisi susulan di semua menu Sodexo */
 const isHsd=()=>{try{return authed()=='hsd'}catch(e){return false}};
-const MENUS=[['dash','Dashboard'],['gc','General Cleaning'],['tl','Toilet Umum'],['kt','Penyiapan Kamar'],['ins','Inspeksi Vacant Clean'],['trp','Training Provices'],['fb1','1 · Food Hazard'],['fb2','2 · Kesalahan Diet'],['fb3','3 · Validasi QHSE'],['fb4','4 · Ala Carte'],['fb5','5 · Buka Puasa'],['fb6','6 · Pasien Baru'],['trs','Training Sodexo'],['sg1','1 · Patroli Amano'],['sg2','2 · CCTV'],['sg3','3 · Patroli Ranap'],['sg4','4 · Perbantuan'],['sg5','5 · High Risk CCTV'],['trc','Training CSI'],['sla','Skor Vendor SLA'],['rep','Laporan'],['data','Data']];
+const MENUS=[['dash','Dashboard'],['gc','General Cleaning'],['tl','Toilet Umum'],['kt','Penyiapan Kamar'],['ins','Inspeksi Vacant Clean'],['trp','Training ICS'],['fb1','1 · Food Hazard'],['fb2','2 · Kesalahan Diet'],['fb3','3 · Validasi QHSE'],['fb4','4 · Ala Carte'],['fb5','5 · Buka Puasa'],['fb6','6 · Pasien Baru'],['trs','Training Sodexo'],['sg1','1 · Patroli Amano'],['sg2','2 · CCTV'],['sg3','3 · Patroli Ranap'],['sg4','4 · Perbantuan'],['sg5','5 · High Risk CCTV'],['trc','Training CSI'],['sla','Skor Vendor SLA'],['rep','Laporan'],['data','Data']];
 const allowed=k=>{if(k=='all')k='rep';const u=authed();if(u=='admin'||(u=='hsd'&&/^(fb\d+|trs|tos)$/.test(k)))return true;const o=(S.users||{})[u]||{};if(k=='akun'&&o.r!='admin')return false;const m=o.m;return !Array.isArray(m)||m.includes(k)};
 const phn=(r,w)=>{const q=(r.ph||{})[w];return q?['b','g','a'].filter(k=>q[k]).length:0};
 function gcCalc(m){let n=0,d=0;gcIt(m).forEach(it=>{const r=(S.gc[m]||{})[it.id]||{},p=r.p||it.p,a=r.a||[];p.forEach((x,i)=>{if(x){d++;if(a[i])n++}})});return{n,d}}
@@ -430,7 +432,7 @@ const sumbox=k=>{const c=CALC[k](M),v=c.d?c.n/c.d:null;return`<div class="card a
 const head=k=>`<div><p class="eyebrow">${INFO[k][0]} · ${INFO[k][3]}</p><h1>${INFO[k][1]}</h1></div>`;
 /* ---- halaman ---- */
 const V={
-dash(){return`<div class="row"><div><p class="eyebrow">Housekeeping · PT Provices Indonesia</p><h1>Dashboard KPI</h1><div class="sub">RSPI Bintaro Jaya · ${MN[+M.slice(5)-1]} ${M.slice(0,4)}</div></div>${mbar()}</div>
+dash(){return`<div class="row"><div><p class="eyebrow">Housekeeping · PT ICS Indonesia</p><h1>Dashboard KPI</h1><div class="sub">RSPI Bintaro Jaya · ${MN[+M.slice(5)-1]} ${M.slice(0,4)}</div></div>${mbar()}</div>
 <div class="grid">${Object.keys(CALC).filter(allowed).map((k,i)=>{const c=CALC[k](M),v=c.d?c.n/c.d:null;return`<button class="card stat" data-go="${k}"><div class="sub">${INFO[k][0]}</div><h2>${INFO[k][1]}</h2><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="bar"><i style="width:${Math.min(100,v*100||0)}%"></i></div><div class="sub">${c.n} / ${c.d} · target 100%</div></button>`}).join('')}</div>
 <div class="card sub">Klik kartu untuk membuka menu input. Data tersimpan di peramban ini; gunakan menu Data untuk ekspor/impor atau pindah perangkat.</div>`},
 gc(){const adm=isAdmin(),md=adm?gcMode:'a',ar=[...new Set([...gcIt(M).map(i=>i.a),...Object.keys(S.ar||{})])];gcArea=ar.includes(gcArea)?gcArea:ar[0];const rec=(S.gc[M]||{});
@@ -479,11 +481,11 @@ const VK=[['FB-01','Food Hazard','Sodexo','c',0,20,'Jumlah kejadian food hazard 
 ['SG-03','Patroli Area Rawat Inap di Luar Jam Kunjungan','CSI','p',1,20,'Patroli terlaksana / rencana patroli'],
 ['SG-04','Respontime Perbantuan Security ≤ 15 Menit','CSI','p',1,30,'Perbantuan direspons ≤ 15 menit / total perbantuan'],
 ['SG-05','Patroli Checklist High Risk Area','CSI','p',1,20,'Checklist area high risk terisi / checklist wajib (12× per 24 jam, tiap 2 jam, via monitor CCTV no. 10)']];
-const HW={gc:20,tl:25,kt:30,ins:25},VEN=[['Provices','Housekeeping'],['Sodexo','Food Service'],['CSI','Security & GA']];
+const HW={gc:20,tl:25,kt:30,ins:25},VEN=[['ICS','Housekeeping'],['Sodexo','Food Service'],['CSI','Security & GA']];
 const vr=(c,m)=>((S.vk||{})[m||M]||{})[c]||{},has=x=>x!==undefined&&x!==''&&x!==null&&!isNaN(+x);
 function vv(k,m){const X=auto(k[0],m);if(X)return X;const L=logOf(k[0],m);if(L&&L.length){const a=L.filter(x=>x.ok).length/L.length;return{v:a,s:Math.min(100,a/k[4]*100)}}const r=vr(k[0],m);if(k[3]=='c')return has(r.n)?{v:+r.n,s:Math.max(0,100-50*+r.n)}:null;
  const a=has(r.p)?+r.p/100:(has(r.n)&&has(r.d)&&+r.d>0?+r.n/+r.d:null);return a==null?null:{v:a,s:Math.min(100,a/k[4]*100)}}
-function vs(v,m){const it=[];if(v=='Provices')Object.keys(HW).forEach(k=>{const c=CALC[k](m);if(c.d)it.push([HW[k],Math.min(100,c.n/c.d*100)])});
+function vs(v,m){const it=[];if(v=='ICS')Object.keys(HW).forEach(k=>{const c=CALC[k](m);if(c.d)it.push([HW[k],Math.min(100,c.n/c.d*100)])});
  else VK.filter(k=>k[2]==v).forEach(k=>{const x=vv(k,m);if(x)it.push([k[5],x.s])});
  trIt(v,m,it);const w=it.reduce((a,b)=>a+b[0],0);return w?it.reduce((a,b)=>a+b[0]*b[1],0)/w:null}
 const rate=s=>s==null?['–','']:s>=95?['A','ok']:s>=90?['B','warn']:s>=85?['C','warn']:['D','bad'];
@@ -508,7 +510,7 @@ V.sla=()=>{const mo=ymon(),cur=v=>{const s=vs(v,M);return rate(s)};
 <div class="grid">${VEN.map(([v,u])=>{const s=vs(v,M),r=rate(s),y=ytd(v),ry=rate(y);return`<div class="card"><div class="sub">${u}</div><h2>${v}</h2><div class="big ${r[1]}">${f1(s)}</div><div class="sub">Rating bulan ini <b class="${r[1]}">${r[0]}</b> · YTD ${f1(y)} (<b class="${ry[1]}">${ry[0]}</b>)</div></div>`}).join('')}</div>
 <div class="card"><h2>Skor bulanan ${M.slice(0,4)}</h2><div class="tw" style="margin-top:8px"><table><tr><th>Vendor</th>${MS.map(m=>`<th>${m}</th>`).join('')}<th>YTD</th></tr>${VEN.map(([v])=>`<tr><td><b>${v}</b></td>${mo.map(m=>{const s=vs(v,m);return`<td class="${rate(s)[1]}">${f1(s)}</td>`}).join('')}<td><b>${f1(ytd(v))}</b></td></tr>`).join('')}</table></div></div>
 <div class="card"><h2>Rincian ${MN[+M.slice(5)-1]} ${M.slice(0,4)}</h2><div class="tw" style="margin-top:8px"><table><tr><th>Vendor</th><th>KPI</th><th>Target</th><th>Bobot</th><th>Capaian</th><th>Skor</th></tr>
-${Object.keys(HW).map(k=>{const c=CALC[k](M);return`<tr><td>Provices</td><td>${INFO[k][0]} ${INFO[k][1]}</td><td>100%</td><td>${HW[k]}%</td><td>${P(c.n,c.d)}</td><td>${c.d?f1(Math.min(100,c.n/c.d*100)):'–'}</td></tr>`}).join('')}
+${Object.keys(HW).map(k=>{const c=CALC[k](M);return`<tr><td>ICS</td><td>${INFO[k][0]} ${INFO[k][1]}</td><td>100%</td><td>${HW[k]}%</td><td>${P(c.n,c.d)}</td><td>${c.d?f1(Math.min(100,c.n/c.d*100)):'–'}</td></tr>`}).join('')}
 ${VK.map(k=>{const x=vv(k);return`<tr><td>${k[2]}</td><td>${k[0]} ${k[1]}</td><td>${vtg(k)}</td><td>${k[5]}%</td><td>${pv(k)(x)}</td><td>${x?f1(x.s):'–'}</td></tr>`}).join('')}${VEN.map(([v])=>{const d=trDm(v,M);if(!d||!d.rows.length)return'';const z=trSt(d.rows);return`<tr><td>${v}</td><td>TR Training karyawan</td><td>100%</td><td>${TRW}%</td><td>${P(z.y,z.n)}</td><td>${f1(Math.min(100,z.y/z.n*100))}</td></tr>`}).join('')}</table></div>
 <p class="sub">Training karyawan (upload Excel di menu Training tiap vendor) ikut dihitung dengan bobot ${TRW}%: skor = % peserta sudah ikut. Metode: skor KPI persen = MIN(100, capaian ÷ target × 100); KPI hitungan (target 0) = 100 − 50 poin per kejadian; skor vendor = rata-rata bertimbang KPI yang berdata. Rating: A ≥ 95 · B 90–94,9 · C 85–89,9 · D &lt; 85. Bobot &amp; ambang adalah usulan Blueprint HSIMS v2.1 sampai kontrak SLA diterima. Rating C → surat peringatan &amp; rencana perbaikan 14 hari; D atau C dua bulan berturut-turut → review kontrak.</p>
 <button class="btn acc" data-vx="csv">Ekspor rekap vendor (CSV)</button></div>`};
@@ -526,7 +528,7 @@ function dayVal(pg,date){const m=date.slice(0,7),dd=date.slice(8),L=(c)=>((logOf
  if(pg=='fb3'){const o=xs('vq',m),a=o[dd]||o[+dd];const q=a&&qsc(a,qna(dd,m));return q&&q.d?q:null}
  if(pg=='sg3'||pg=='sg4'||pg=='fb4'||pg=='fb5'||pg=='fb6'){const c=pg=='sg3'?'SG-03':pg=='sg4'?'SG-04':'FB-0'+pg.slice(2),l=L(c);return l.length?{n:l.filter(x=>x.ok).length,d:l.length}:null}
  return null}
-let DSHK=()=>{const a=Object.keys(CALC).filter(allowed).map(k=>({pg:k,code:INFO[k][0],name:INFO[k][1],g:'Provices'}));
+let DSHK=()=>{const a=Object.keys(CALC).filter(allowed).map(k=>({pg:k,code:INFO[k][0],name:INFO[k][1],g:'ICS'}));
  VK.forEach(k=>{const pg=vkey(k);if(allowed(pg))a.push({pg,code:k[0],name:k[1],g:k[2],vk:k})});return a};
 /* nilai bulanan sebagai rasio 0-1 (atau cacah utk KPI kejadian) */
 function monVal(it,m){if(it.x){const c=xv(it.pg,m);return c?c.v:null}if(it.vk){const x=vv(it.vk,m);return x?x.v:null}const c=CALC[it.pg](m);return c.d?c.n/c.d:null}
@@ -576,7 +578,7 @@ V.dash=()=>{
  const bars=all.map((v,i)=>{const sel=daily?keys[i]==D:keys[i]==M,a=daily?'data-dsd':'data-dsm';return`<span class="hb${sel?' sel':''}" ${a}="${keys[i]}" title="${lab[i]}: ${pc(v)}"><i class="${cl(v)}" style="height:${v==null?3:Math.max(4,v*100)}%"></i></span>`}).join('');
  const hero=`<div class="hc hero"><div class="row" style="align-items:flex-start"><div><h1>Selamat ${h()}${nm?', '+esc(nm[0].toUpperCase()+nm.slice(1)):''}</h1><div class="sub">Dashboard KPI · ${daily?dFull(D):MN[+M.slice(5)-1]+' '+M.slice(0,4)}</div></div><div style="text-align:right"><div class="sub">Total KPI</div><div class="hn">${items.length}</div><div class="sub">${wd} sudah berdata</div></div></div><div class="hbs">${bars}</div><div class="sub hl"><span>${daily?'1':'Jan'}</span><span>Capaian rata-rata per ${daily?'hari':'bulan'}</span><span>${daily?dim(M):'Des'}</span></div></div>`;
  const W=640,H=190,L=34,R=8,T=10,B=22,n=keys.length,xs_=i=>L+(n>1?i*(W-L-R)/(n-1):0),ys=v=>T+(H-T-B)*(1-v);
- const grp=[['Provices','Provices','var(--acc)'],['Sodexo','Sodexo','var(--ok)'],['CSI','CSI','var(--warn)']];
+ const grp=[['ICS','ICS','var(--acc)'],['Sodexo','Sodexo','var(--ok)'],['CSI','CSI','var(--warn)']];
  let sv=`<svg viewBox="0 0 ${W} ${H}" class="dsv2">`;[0,.5,1].forEach(t=>sv+=`<line x1="${L}" x2="${W-R}" y1="${ys(t)}" y2="${ys(t)}" class="gl"/><text x="${L-4}" y="${ys(t)+3}" text-anchor="end">${t*100}%</text>`);
  grp.forEach(([g,,c],gi)=>{const s=ser(g),pts=s.map((v,i)=>v==null?null:[xs_(i),ys(v)]).filter(Boolean);if(!pts.length)return;const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
   if(gi==0)sv+=`<path d="${d}L${pts[pts.length-1][0]} ${ys(0)}L${pts[0][0]} ${ys(0)}Z" fill="${c}" opacity=".12"/>`;
@@ -593,7 +595,7 @@ V.dash=()=>{
  const sla=(allowed('sla')||trc)?`<div class="dsl">${allowed('sla')?VEN.map(([v,u])=>{const s=vs(v,M),r=rate(s);return`<button class="dsc" data-go="sla"><span><span class="sub">${esc(u)}</span><br><b>${esc(v)}</b></span><span class="dv"><b class="${r[1]}">${f1(s)}</b><span class="sub">SLA ${esc(r[0])}</span></span></button>`}).join(''):''}${trc}</div>`:'';
  const tb=`<div class="dtb"><div class="tgl"><button data-dsm2="m" class="${daily?'':'on'}">Bulanan</button><button data-dsm2="h" class="${daily?'on':''}">Harian</button></div>${daily?`<div class="dnav"><button class="btn sm" data-dsn="-1" aria-label="Hari sebelumnya">‹</button><b class="dfl">${dFull(D)}</b><button class="btn sm" data-dsn="1" aria-label="Hari berikutnya">›</button><button class="btn sm acc" data-dsd="${TODAY}" ${D==TODAY?'disabled':''}>Hari ini</button></div>`:mbar()}</div>`;
  const leg=`<div class="sub dleg">${daily?'Tiap batang = 1 hari di bulan '+MN[+M.slice(5)-1]+' · ketuk untuk memilih tanggal':'Tiap batang = 1 bulan tahun '+M.slice(0,4)+' · ketuk untuk memilih bulan'} · <i class="lg ok"></i>tercapai <i class="lg warn"></i>mendekati <i class="lg bad"></i>di bawah target</div>`;
- return`<div class="dash"><div class="dtop"><div class="dttl">Hospitality Services <i></i> RSPI Bintaro Jaya</div>${tb}</div><div class="hgrid">${hero}${gauge(wd?cnt.ok/wd:null,'KPI Tercapai',wd?(cnt.ok/wd>=TGT?'ok':cnt.ok/wd>=.9?'warn':'bad'):'',cnt.bad+' di bawah target',cnt.ok+' dari '+wd+' KPI berdata · target 100%')}${gauge(avg,'Rata-rata Capaian',cl(avg),cnt.none+' belum ada data',rs.length+' KPI dihitung · '+(daily?'harian':'bulanan'))}${trend}${comp}</div>${sla}<div class="dg">${panel('Housekeeping · Provices','Provices')}${panel(VP.Sodexo[1],'Sodexo')}${panel(VP.CSI[1],'CSI')}</div>${leg}</div>`};
+ return`<div class="dash"><div class="dtop"><div class="dttl">Hospitality Services <i></i> RSPI Bintaro Jaya</div>${tb}</div><div class="hgrid">${hero}${gauge(wd?cnt.ok/wd:null,'KPI Tercapai',wd?(cnt.ok/wd>=TGT?'ok':cnt.ok/wd>=.9?'warn':'bad'):'',cnt.bad+' di bawah target',cnt.ok+' dari '+wd+' KPI berdata · target 100%')}${gauge(avg,'Rata-rata Capaian',cl(avg),cnt.none+' belum ada data',rs.length+' KPI dihitung · '+(daily?'harian':'bulanan'))}${trend}${comp}</div>${sla}<div class="dg">${panel('Housekeeping · ICS','ICS')}${panel(VP.Sodexo[1],'Sodexo')}${panel(VP.CSI[1],'CSI')}</div>${leg}</div>`};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-dsm2],[data-dsd],[data-dsm],[data-dsk],[data-dsn]');if(!t)return;const d=t.dataset;if(d.dsd||d.dsm||d.dsn||d.dsm2)e.stopImmediatePropagation();
  if(d.dsn){const x=new Date(D+'T00:00:00');x.setDate(x.getDate()+ +d.dsn);D=x.getFullYear()+'-'+pd(x.getMonth()+1)+'-'+pd(x.getDate());M=D.slice(0,7);draw();return}
  if(d.dsk&&!t.matches('[data-go]'))return;
@@ -604,10 +606,10 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id=='dsd'&&t.value)
 document.addEventListener('change',e=>{const t=e.target,q=t.dataset&&t.dataset.vk;if(!q)return;const[c,f]=q.split('|'),o=((S.vk=S.vk||{})[M]=S.vk[M]||{}),x=(o[c]=o[c]||{});x[f]=t.value;save();const y=scrollY;draw();scrollTo(0,y);toast('Tersimpan')});
 document.addEventListener('click',e=>{const s=e.target.closest('[data-vsel]');if(s){const[v,c]=s.dataset.vsel.split('|');VSEL[v]=c;const y=scrollY;draw();scrollTo(0,y);return}const t=e.target.closest('[data-vx]');if(!t)return;let c='vendor,kode,kpi,bulan,numerator,denominator,capaian,skor\n';
  ymon().forEach(m=>{VK.forEach(k=>{const r=vr(k[0],m),x=vv(k,m);if(x)c+=[k[2],k[0],'"'+k[1]+'"',m,r.n??'',r.d??'',k[3]=='c'?x.v:x.v.toFixed(6),x.s.toFixed(1)].join(',')+'\n'});
-  Object.keys(HW).forEach(k=>{const z=CALC[k](m);if(z.d)c+=['Provices',INFO[k][0],'"'+INFO[k][1]+'"',m,z.n,z.d,(z.n/z.d).toFixed(6),Math.min(100,z.n/z.d*100).toFixed(1)].join(',')+'\n'});XKL.forEach(([pg,vd])=>{const z=xv(pg,m);if(z)c+=[vd,z.code,'"'+z.name+'"',m,z.n,z.d,z.v.toFixed(6),z.s.toFixed(1)].join(',')+'\n'})});
+  Object.keys(HW).forEach(k=>{const z=CALC[k](m);if(z.d)c+=['ICS',INFO[k][0],'"'+INFO[k][1]+'"',m,z.n,z.d,(z.n/z.d).toFixed(6),Math.min(100,z.n/z.d*100).toFixed(1)].join(',')+'\n'});XKL.forEach(([pg,vd])=>{const z=xv(pg,m);if(z)c+=[vd,z.code,'"'+z.name+'"',m,z.n,z.d,z.v.toFixed(6),z.s.toFixed(1)].join(',')+'\n'})});
  dl('rekap-vendor-sla-'+M.slice(0,4)+'.csv',c,'text/csv')});
 
-const GRP=[['Provices',['gc','tl','kt','ins','trp']],['Sodexo',['fb1','fb2','fb3','fb4','fb5','fb6','trs']],['CSI',['sg1','sg2','sg3','sg4','sg5','trc']]];
+const GRP=[['ICS',['gc','tl','kt','ins','trp']],['Sodexo',['fb1','fb2','fb3','fb4','fb5','fb6','trs']],['CSI',['sg1','sg2','sg3','sg4','sg5','trc']]];
 const gOf=k=>GRP.findIndex(g=>g[1].includes(k)),pname=k=>(PAGES.find(p=>p[0]==k)||[])[1];
 function navH(){const o=[],seen={};PAGES.filter(([k])=>allowed(k)).forEach(([k,n])=>{const g=gOf(k);
  if(g<0)return o.push(`<button data-go="${k}" class="${k==page?'on':''}">${n}</button>`);
@@ -651,12 +653,12 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-vl]'
  if(x){if(!window.ExcelJS)return toast('Pustaka Excel belum termuat (perlu internet)');if(x.disabled)return;x.disabled=true;toast('Menyiapkan Excel…',2500);try{const c=x.dataset.vle,lite=false,[fn,buf]=await vBuild('le',c,lite);await dl(fn,buf);if(GAS()&&!lite)upDrive(fn,buf,true)}catch(er){console.error(er);toast('Gagal membuat Excel: '+String(er&&er.message||er).slice(0,80),5000)}finally{x.disabled=false}}});
 
 /* ===== Laporan per vendor ===== */
-let repV='Provices';const repX={Sodexo:'FB-01',CSI:'SG-01'};
+let repV='ICS';const repX={Sodexo:'FB-01',CSI:'SG-01'};
 const vnd=(k,m)=>{const A=auto(k[0],m);if(A)return[A.n,A.d];const L=logOf(k[0],m),r=vr(k[0],m);if(L&&L.length)return[L.filter(x=>x.ok).length,L.length];if(k[3]=='c')return[has(r.n)?+r.n:'',''];return[has(r.n)?+r.n:'',has(r.d)?+r.d:'']};
 const _rep=V.rep;
-V.rep=()=>{const tabs=`<div class="tgl" style="justify-self:start;flex-wrap:wrap">${[['Provices','Provices · Housekeeping'],['Sodexo','Sodexo · Food Service'],['CSI','CSI · Security'],['Training','Training · Penilaian']].map(([v,n])=>`<button data-rv="${v}" class="${v==repV?'on':''}">${n}</button>`).join('')}</div>`;
+V.rep=()=>{const tabs=`<div class="tgl" style="justify-self:start;flex-wrap:wrap">${[['ICS','ICS · Housekeeping'],['Sodexo','Sodexo · Food Service'],['CSI','CSI · Security'],['Training','Training · Penilaian']].map(([v,n])=>`<button data-rv="${v}" class="${v==repV?'on':''}">${n}</button>`).join('')}</div>`;
  if(repV=='Training')return trPage(tabs);
- if(repV=='Provices')return _rep().replace('<div class="card">',tabs+'<div class="card">');
+ if(repV=='ICS')return _rep().replace('<div class="card">',tabs+'<div class="card">');
  const ks=VK.filter(k=>k[2]==repV),k=ks.find(x=>x[0]==repX[repV])||ks[0],s=vs(repV,M),rt=rate(s),L=LOG[k[0]],rows=logOf(k[0])||[];
  const rk=ks.map(z=>{const x=vv(z),[n,d]=vnd(z),st=vst(z,x);return`<tr><td>${z[0]}</td><td>${esc(z[1])}</td><td>${n}</td><td>${d}</td><td class="${st[1]}">${pv(z)(x)}</td><td>${vtg(z)}</td><td>${z[5]}%</td><td>${x?f1(x.s):'–'}</td></tr>`}).join('');
  return`<div class="row"><div><p class="eyebrow">${VP[repV][1]} · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div>${tabs}
@@ -1819,7 +1821,7 @@ function sGC(wb,nm){const n=dim(M),rec=S.gc[M]||{},ws=wb.addWorksheet(nm,mset())
  [[3,'Dibuat oleh,','Nurul Oktaviyani','SPV Houskeeping'],[mid,'Mengetahui,','Muhammad Abdul Aziz','Facility Koordinator Privat & Hospital'],[rc,'Disetujui oleh,','Fajriansyah','Koordinator HSD']].forEach(([x,a,b,t])=>{put(ws,sg,x,a,S0);put(ws,sg+4,x,b,{...S0,b:1});put(ws,sg+5,x,t,S0)})}
 
 function sRK(wb,nm){const ws=wb.addWorksheet(nm,mset(false));[8,34,14,14,14,10].forEach((w,i)=>ws.getColumn(i+1).width=w);
- mg(ws,1,1,1,6,'REKAP KPI HOUSEKEEPING '+MU(),{sz:14,b:1,h:'center',bd:false});mg(ws,2,1,2,6,'RSPI Bintaro Jaya · PT Provices Indonesia',{b:1,h:'center',bd:false});
+ mg(ws,1,1,1,6,'REKAP KPI HOUSEKEEPING '+MU(),{sz:14,b:1,h:'center',bd:false});mg(ws,2,1,2,6,'RSPI Bintaro Jaya · PT ICS Indonesia',{b:1,h:'center',bd:false});
  const H={b:1,h:'center',w:1,fill:XC.blue};['Kode','Indikator','Numerator','Denominator','Pencapaian','Target'].forEach((t,i)=>put(ws,4,i+1,t,H));
  Object.keys(CALC).forEach((k,i)=>{const r=5+i,c=CALC[k](M),C={h:'center'};put(ws,r,1,INFO[k][0],C);put(ws,r,2,INFO[k][1]);put(ws,r,3,c.n,C);put(ws,r,4,c.d,C);
   put(ws,r,5,{formula:`IFERROR(C${r}/D${r},"")`,result:c.d?c.n/c.d:''},{...C,nf:'0.0%'});put(ws,r,6,1,{...C,nf:'0%'})})}
@@ -1829,7 +1831,7 @@ function sCT(wb,nm){const ws=wb.addWorksheet(nm,mset()),nmA=c=>(SEED.areas.find(
  rows=(S.tc||[]).filter(x=>String(x.date).slice(0,7)==M).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.slot-b.slot||String(a.ts).localeCompare(String(b.ts))),
  ST={ok:['Bersih/OK',XC.ok],warn:['Perhatian',XC.no],bad:['Masalah',XC.or]};
  [5,12,8,30,20,...ITEMS.map(()=>17),34,12,18].forEach((w,i)=>ws.getColumn(i+1).width=w);const last=5+ITEMS.length+3;
- mg(ws,1,1,1,last,'CHECKLIST TOILET '+MU(),{sz:14,b:1,h:'center',bd:false});mg(ws,2,1,2,last,'RSPI Bintaro Jaya · PT Provices Indonesia',{b:1,h:'center',bd:false});
+ mg(ws,1,1,1,last,'CHECKLIST TOILET '+MU(),{sz:14,b:1,h:'center',bd:false});mg(ws,2,1,2,last,'RSPI Bintaro Jaya · PT ICS Indonesia',{b:1,h:'center',bd:false});
  const H={b:1,h:'center',w:1,fill:XC.blue};['No','Tanggal','Jam','Toilet','Petugas',...ITEMS.map(i=>i[1]),'Keterangan','Jarak GPS (m)','Dicatat'].forEach((t,i)=>put(ws,4,i+1,t,H));ws.getRow(4).height=34;
  rows.forEach((x,i)=>{const r=5+i,C={h:'center'};put(ws,r,1,i+1,C);put(ws,r,2,String(x.date).split('-').reverse().join('/'),C);put(ws,r,3,pd(x.slot)+'.00',C);put(ws,r,4,nmA(x.area));put(ws,r,5,x.p||'');
   ITEMS.forEach(([k],j)=>{const v=ST[(x.ans||{})[k]];put(ws,r,6+j,v?v[0]:'–',{h:'center',fill:v?v[1]:undefined})});
@@ -2005,7 +2007,7 @@ function gRst(M,X,path,T){
    X.forEach(x=>{const k=_gRk(x);if(!have.has(k)&&!T['g:'+path+'^'+k]){M.push(_cl(x));have.add(k)}});return}
   if(_gFlg(X)&&_gFlg(M)&&X.length==M.length){X.forEach((v,i)=>{if(v===1&&M[i]===0&&!T['g:'+path+'['+i+']'])M[i]=1})}}}
 function guardAll(L,R,M){try{M.tomb=M.tomb||{};[L,R].forEach(x=>{if(_gO(x))gRst(M,x,'',M.tomb)})}catch(e){console.error('guardAll',e)}}
-function norm(){S=S||{};if(S.tomb){if(Array.isArray(S.pkj))S.pkj=S.pkj.filter(j=>!(j&&S.tomb['g:/pkj#'+j.id]));if(Array.isArray(S.pj))S.pj=S.pj.filter(j=>!(j&&S.tomb['g:/pj#'+j.id]));if(Array.isArray(S.kj))S.kj=S.kj.filter(j=>!(j&&S.tomb['g:/kj#'+j.id]));if(Array.isArray(S.abk))S.abk=S.abk.filter(j=>!(j&&S.tomb['g:/abk#'+j.id]))}S.items=S.items||SEED.items;['gc','tl','kt','ins','tc','kj'].forEach(k=>S[k]=S[k]||(k=='ins'||k=='tc'||k=='kj'?[]:{}));S.geo=S.geo||{};S.users=S.users||{};if(!S.vk)S.vk=JSON.parse(JSON.stringify(SEEDVK))}
+function norm(){S=S||{};icsMig(S);if(S.tomb){if(Array.isArray(S.pkj))S.pkj=S.pkj.filter(j=>!(j&&S.tomb['g:/pkj#'+j.id]));if(Array.isArray(S.pj))S.pj=S.pj.filter(j=>!(j&&S.tomb['g:/pj#'+j.id]));if(Array.isArray(S.kj))S.kj=S.kj.filter(j=>!(j&&S.tomb['g:/kj#'+j.id]));if(Array.isArray(S.abk))S.abk=S.abk.filter(j=>!(j&&S.tomb['g:/abk#'+j.id]))}S.items=S.items||SEED.items;['gc','tl','kt','ins','tc','kj'].forEach(k=>S[k]=S[k]||(k=='ins'||k=='tc'||k=='kj'?[]:{}));S.geo=S.geo||{};S.users=S.users||{};if(!S.vk)S.vk=JSON.parse(JSON.stringify(SEEDVK))}
 const stTxt=s=>({off:'Belum tersambung',idle:'Belum tersambung',sync:'Menyinkronkan…',ok:'Tersinkron '+STM,exp:'Sambungkan ulang',err:'Gagal sinkron'})[s]||'';
 const stCol=s=>s=='err'||s=='exp'?'var(--bad)':s=='ok'?'var(--ok)':'';
 function setSt(s,m){ST=s;STM=m||'';notify(s,m);{const t2=$('#synct2');if(t2){t2.textContent=stTxt(s);t2.parentNode.style.color=stCol(s)}}const b=$('#synct');if(!b)return;const T={off:'Belum tersambung',idle:'Belum tersambung',sync:'Menyinkronkan…',ok:'Tersinkron '+STM,exp:'Sambungkan ulang',err:'Gagal sinkron'};b.textContent=T[s]||'';const w=$('#sync');if(w){w.title=m||'';w.style.color=s=='err'||s=='exp'?'var(--bad)':s=='ok'?'var(--ok)':'';document.body.dataset.sy=s=='err'||s=='exp'?'bad':s=='ok'?'ok':''}}
@@ -2037,7 +2039,7 @@ async function sync(ia){
   const txt=await(await gd(`${API}/drive/v3/files/${id}?alt=media`,{},ia)).text();let rem=null;try{rem=JSON.parse(txt).data}catch(e){}
   let base=null;try{base=JSON.parse(localStorage.getItem(BK))}catch(e){}
   const before=JSON.stringify(S);
-  const L0=_cl(S);const merged=rem?m3(base||{},S,rem):S;
+  icsMig(rem);icsMig(base);const L0=_cl(S);const merged=rem?m3(base||{},S,rem):S;
   S=merged;norm();guardMerge(L0,rem,S);guardAll(L0,rem,S);PREV=_cl(S);const after=JSON.stringify(S);
   try{localStorage.setItem(KEY,after)}catch(e){}
   if(!rem||after!==JSON.stringify(rem))await gd(`${API}/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:pack()},ia);
@@ -2098,7 +2100,7 @@ async function syncGAS(ia){
      if(p.ok){GVER=p.version;pushed=true;PREV=_cl(S);GBASE=JSON.parse(after);LP=GBASE;obSent(sent);try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(BK,after)}catch(e){}done=true;setSt('ok',new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));break}
      GVER=null;if(p.error!=='conflict')throw new Error(p.error||'Gagal menyimpan');continue}}
    const g=await gas({action:'get'}),rem=g.data;
-   const remTxt=rem?JSON.stringify(rem):'';const L0=_cl(S);S=rem?m3(GBASE||{},S,rem):S;/* daftar akun & menu hanya boleh diubah admin: perangkat non-admin selalu mengikuti server */try{if(rem&&rem.users&&!isAdmin())S.users=JSON.parse(JSON.stringify(rem.users))}catch(e){}norm();guardMerge(L0,rem,S);guardAll(L0,rem,S);PREV=_cl(S);const sent=obApply();const after=JSON.stringify(S);
+   const remTxt=rem?JSON.stringify(rem):'';icsMig(rem);icsMig(GBASE);const L0=_cl(S);S=rem?m3(GBASE||{},S,rem):S;/* daftar akun & menu hanya boleh diubah admin: perangkat non-admin selalu mengikuti server */try{if(rem&&rem.users&&!isAdmin())S.users=JSON.parse(JSON.stringify(rem.users))}catch(e){}norm();guardMerge(L0,rem,S);guardAll(L0,rem,S);PREV=_cl(S);const sent=obApply();const after=JSON.stringify(S);
    GVER=g.version;if(!rem||after!==remTxt){const p=await gas({action:'put',version:g.version,data:S,purge:PURGE});if(p.error==='conflict')continue;pushed=true;GVER=p.version}
    GBASE=JSON.parse(after);if(pushed)LP=GBASE;obSent(sent);
    /* S bisa sudah bertambah isian baru selama menunggu server, jadi simpan S terbaru */
@@ -2534,9 +2536,9 @@ vBuild=async function(kind,c,lite){if(!/^SG-0[1-5]$/.test(c||'')||(kind!='xe'&&k
  if(!lite)try{await phReport(wb,c)}catch(e){console.error('foto laporan',e)}
  return[SGF[c],await wb.xlsx.writeBuffer()]};
 
-/* ===== Laporan Training: upload Excel penilaian peserta PER VENDOR (Provices, Sodexo, CSI) ===== */
+/* ===== Laporan Training: upload Excel penilaian peserta PER VENDOR (ICS, Sodexo, CSI) ===== */
 let TRF='all',TRFV='all';
-const TRV=['Provices','Sodexo','CSI'];
+const TRV=['ICS','Sodexo','CSI'];
 const trA=()=>{S.tr=S.tr||{};const o=S.tr[M];if(o&&Array.isArray(o.rows))S.tr[M]={Umum:o};return S.tr[M]||{}};
 const trD=v=>trA()[v];
 const trRows=()=>{const a=trA(),o=[];Object.keys(a).forEach(v=>((a[v]&&a[v].rows)||[]).forEach(x=>o.push(Object.assign({v},x))));return o};
@@ -2569,7 +2571,7 @@ const trF1=v=>v==null?'–':v.toFixed(1).replace('.',',');
 const trStat=(l,v,c,s)=>`<div class="card"><div class="sub">${l}</div><div class="big ${c||''}">${v}</div><div class="sub">${s||''}</div></div>`;
 const trFlt=()=>`<div class="tgl"><button data-trflt="all" class="${TRF=='all'?'on':''}">Semua</button><button data-trflt="y" class="${TRF=='y'?'on':''}">Sudah ikut</button><button data-trflt="b" class="${TRF=='b'?'on':''}">Belum ikut</button></div>`;
 const trSel=R=>TRF=='y'?R.filter(x=>x.ikut):TRF=='b'?R.filter(x=>!x.ikut):R;
-/* kartu upload + hasil, ditempel di tab Provices / Sodexo / CSI */
+/* kartu upload + hasil, ditempel di tab ICS / Sodexo / CSI */
 function trCard(v){const d=trD(v),rows=d?d.rows:[],s=trSt(rows),sh=trSel(rows);
  return`<div class="card"><h2>Training ${esc(v)} · Upload penilaian · ${MN[+M.slice(5)-1]} ${M.slice(0,4)}</h2>
 <p class="sub">Unggah file Excel (.xlsx) berisi daftar peserta training ${esc(v)}. Kolom yang dikenali: <b>Nama</b> (wajib), Unit, <b>Status Training</b> (Sudah Ikut / Belum Ikut), <b>Nilai</b>, Tanggal, Materi, Keterangan. Jika tidak ada kolom status, peserta yang punya nilai dianggap sudah ikut; nama sheet “Sudah Ikut” / “Belum Ikut” juga dikenali. Semua sheet dibaca.</p>
@@ -2583,7 +2585,7 @@ function trPage(tabs){const A=trA(),all=trRows(),T=trSt(all),keys=TRV.concat(Obj
  sh=trSel(TRFV=='all'?all:all.filter(x=>x.v==TRFV));
  return`<div class="row"><div><p class="eyebrow">Training · RSPI Bintaro Jaya</p><h1>Laporan</h1></div>${mbar()}</div>${tabs}
 <div class="card"><div class="row"><h2>Ringkasan training · ${MU()}</h2>${all.length?'<button class="btn acc" data-trxl="all">Unduh rekap semua (Excel)</button>':''}</div>
-<p class="sub">Upload Excel penilaian dilakukan di menu laporan masing-masing vendor (Provices, Sodexo, CSI). Halaman ini hanya merangkum ketiganya.</p>
+<p class="sub">Upload Excel penilaian dilakukan di menu laporan masing-masing vendor (ICS, Sodexo, CSI). Halaman ini hanya merangkum ketiganya.</p>
 <div class="tw" style="margin-top:12px"><table><tr><th>Vendor</th><th>Total</th><th>Sudah ikut</th><th>Belum ikut</th><th>% ikut</th><th>Rata-rata nilai</th><th>File</th><th></th></tr>${keys.map(v=>{const d=A[v],s=trSt(d?d.rows:[]);return`<tr><td>${esc(v=='Umum'?'Upload lama (tanpa vendor)':v)}</td><td>${d?s.n:'–'}</td><td>${d?s.y:'–'}</td><td>${d?s.b:'–'}</td><td>${d?P(s.y,s.n):'–'}</td><td>${d?trF1(s.avg):'–'}</td><td style="white-space:normal">${d?esc(d.file):'<span class="sub">Belum upload</span>'}</td><td>${TRV.includes(v)?`<button class="btn sm" data-rv="${v}">Buka menu</button>`:d?`<button class="btn sm" data-trdel="${v}" style="color:var(--bad)">Hapus</button>`:''}</td></tr>`}).join('')}
 <tr><td><b>Total</b></td><td><b>${T.n}</b></td><td><b>${T.y}</b></td><td><b>${T.b}</b></td><td><b>${P(T.y,T.n)}</b></td><td><b>${trF1(T.avg)}</b></td><td></td><td></td></tr></table></div></div>
 ${all.length?`<div class="card"><div class="row"><h2>Daftar peserta (${sh.length})</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="tgl"><button data-trfv="all" class="${TRFV=='all'?'on':''}">Semua vendor</button>${keys.filter(v=>A[v]).map(v=>`<button data-trfv="${v}" class="${TRFV==v?'on':''}">${esc(v=='Umum'?'Lama':v)}</button>`).join('')}</div>${trFlt()}</div></div>
@@ -2626,8 +2628,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-trgo]'))repV='T
 
 /* di HP: ketuk nama HSIMS.ByArdian = sinkron (tombol awan disembunyikan) */
 document.addEventListener('click',e=>{if(innerWidth>700)return;const l=e.target.closest('.topnav .logo:not(#sync)');if(l){const b=$('#sync');if(b)b.click()}});
-/* ===== Training per vendor (menu di dropdown Provices / Sodexo / CSI): upload Excel hasil training dari luar aplikasi -> tampil di SLA & Ringkasan ===== */
-const TRK={trp:'Provices',trs:'Sodexo',trc:'CSI'},TRW=10; /* TRW = bobot KPI Training dalam skor SLA vendor (usulan) */
+/* ===== Training per vendor (menu di dropdown ICS / Sodexo / CSI): upload Excel hasil training dari luar aplikasi -> tampil di SLA & Ringkasan ===== */
+const TRK={trp:'ICS',trs:'Sodexo',trc:'CSI'},TRW=10; /* TRW = bobot KPI Training dalam skor SLA vendor (usulan) */
 function trDm(v,m){const o=((S.tr||{})[m]||{});return o[v]&&Array.isArray(o[v].rows)?o[v]:null}
 function trIt(v,m,it){const d=trDm(v,m);if(d&&d.rows.length){const z=trSt(d.rows);it.push([TRW,Math.min(100,z.y/z.n*100)])}}
 Object.keys(TRK).forEach(k=>{V[k]=()=>{const v=TRK[k],d=trDm(v,M),z=d?trSt(d.rows):null;
@@ -2658,13 +2660,13 @@ document.addEventListener('click',e=>{if(MGI<0)return;if(e.target.closest('[data
 document.addEventListener('keydown',e=>{if(e.key=='Escape')mgClose()});
 addEventListener('resize',mgClose);
 
-/* ===== Turnover (Provices/Sodexo/CSI) · Mesin (Provices) · Absen (CSI): masuk Laporan, Dashboard, Skor SLA, Drive ===== */
-const TOVK={top:'Provices',tos:'Sodexo',toc:'CSI'},TOW=10,TOT=0.02,MSW=10,ABW=10; /* TOT = target turnover maks 2%/bulan (usulan) */
-{const i=PAGES.findIndex(p=>p[0]=='sla'),n=[['top','Turnover Provices'],['msn','Mesin'],['tos','Turnover Sodexo'],['abs','Absen Karyawan'],['toc','Turnover CSI']];PAGES.splice(i,0,...n);MENUS.splice(MENUS.findIndex(p=>p[0]=='sla'),0,...n)}
+/* ===== Turnover (ICS/Sodexo/CSI) · Mesin (ICS) · Absen (CSI): masuk Laporan, Dashboard, Skor SLA, Drive ===== */
+const TOVK={top:'ICS',tos:'Sodexo',toc:'CSI'},TOW=10,TOT=0.02,MSW=10,ABW=10; /* TOT = target turnover maks 2%/bulan (usulan) */
+{const i=PAGES.findIndex(p=>p[0]=='sla'),n=[['top','Turnover ICS'],['msn','Mesin'],['tos','Turnover Sodexo'],['abs','Absen Karyawan'],['toc','Turnover CSI']];PAGES.splice(i,0,...n);MENUS.splice(MENUS.findIndex(p=>p[0]=='sla'),0,...n)}
 GRP[0][1].push('top','msn');GRP[1][1].push('tos');GRP[2][1].push('abs','toc');
-/* ===== Pembersihan Kamar (Provices): form seperti Worksheet RA; Lantai/Ward & Nomor Kamar dari data Penyiapan Kamar (KROOMS) ===== */
+/* ===== Pembersihan Kamar (ICS): form seperti Worksheet RA; Lantai/Ward & Nomor Kamar dari data Penyiapan Kamar (KROOMS) ===== */
 {const n=[['pk','5 · Worksheet Room Attendant']];PAGES.splice(PAGES.findIndex(p=>p[0]=='ins')+1,0,...n);MENUS.splice(MENUS.findIndex(p=>p[0]=='ins')+1,0,...n);GRP[0][1].splice(GRP[0][1].indexOf('ins')+1,0,'pk')}
-/* ===== Work / Repair Order HSD (Provices): 1 Input permintaan -> 2 Progress PR -> 3 Progress vendor -> 4 Done repair ===== */
+/* ===== Work / Repair Order HSD (ICS): 1 Input permintaan -> 2 Progress PR -> 3 Progress vendor -> 4 Done repair ===== */
 {const n=[['wo','6 · Work / Repair Order']];PAGES.splice(PAGES.findIndex(p=>p[0]=='pk')+1,0,...n);MENUS.splice(MENUS.findIndex(p=>p[0]=='pk')+1,0,...n);GRP[0][1].splice(GRP[0][1].indexOf('pk')+1,0,'wo')}
 const WOST=['Input permintaan','Progress PR','Progress vendor','Done repair'],WOPR=['Draft PR','Menunggu approval','PR disetujui','PO terbit'],WOVD=['Menunggu vendor','Survey lokasi','Sedang dikerjakan','Selesai dikerjakan'];
 let WO={d:{item:'',unit:'',nama:'',ph:[],sig:''},f:'all',op:{}};
@@ -2694,8 +2696,8 @@ function woCard(o,adm){
 V.wo=()=>{const L=woList().slice().sort((a,b)=>String(b.no).localeCompare(a.no)),adm=isAdmin(),d=WO.d,F=WO.f,
  sh=L.filter(o=>F=='all'?o.s<=4:(F=='done'?o.s>4:o.s==+F)),cnt=k=>L.filter(o=>k=='all'?o.s<=4:(k=='done'?o.s>4:o.s==+k)).length;
  setTimeout(woHydrate,60);
- return`<div class="row"><div><p class="eyebrow">WO · Housekeeping · PT Provices Indonesia</p><h1>HSD Work / Repair Order</h1></div>${mbar()}</div>
-${(()=>{const c=woCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><div class="sub">WO · Bobot SLA ${WOW}% · Target 100% Work Order selesai</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} order bulan ${MU()} selesai · otomatis masuk skor SLA Provices dan Dashboard</div></div>`})()}
+ return`<div class="row"><div><p class="eyebrow">WO · Housekeeping · PT ICS Indonesia</p><h1>HSD Work / Repair Order</h1></div>${mbar()}</div>
+${(()=>{const c=woCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><div class="sub">WO · Bobot SLA ${WOW}% · Target 100% Work Order selesai</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} order bulan ${MU()} selesai · otomatis masuk skor SLA ICS dan Dashboard</div></div>`})()}
 <div class="card"><h2>1 · Input permintaan baru</h2><p class="sub">Isi data requester, lampirkan foto kerusakan, lalu minta requester menandatangani.</p>
 <div class="f"><label>Item (jenis kerja) *<input data-wod="item" size="22" value="${esc(d.item)}" placeholder="mis. Perbaikan pintu"></label><label>Unit requester *<input data-wod="unit" size="18" value="${esc(d.unit)}"></label><label>Nama requester *<input data-wod="nama" size="18" value="${esc(d.nama)}"></label></div>
 <div class="sub" style="margin-top:12px">Foto kerusakan <span class="sub">(opsional · maks. 5)</span></div>${woPhs(d.ph,'new',true)}
@@ -2726,7 +2728,7 @@ function woSig(cb,ttl){const o=document.createElement('div');o.style.cssText='po
  o.querySelector('#wosigok').onclick=async()=>{if(!inked)return toast('Tanda tangan masih kosong');let u;try{u=await shrink(c.toDataURL('image/jpeg',.9),420,.7)}catch(er){return toast('TTD gagal disimpan')}o.remove();cb(u)}}
 const woMonth=()=>woList().filter(o=>String(o.date).startsWith(M)).sort((a,b)=>String(a.no).localeCompare(b.no));
 async function woBuild(){const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';const ws=wb.addWorksheet('Work-Repair Order');
- ws.addRow(['HSD WORK / REPAIR ORDER – PT PROVICES INDONESIA – '+MU()]).font={bold:true,size:14};ws.addRow([]);
+ ws.addRow(['HSD WORK / REPAIR ORDER – PT ICS INDONESIA – '+MU()]).font={bold:true,size:14};ws.addRow([]);
  const h=ws.addRow(['No WO','Tanggal','Item','Unit requester','Nama requester','Status','No PR','Status PR','Vendor','Status vendor','Estimasi selesai','Tgl selesai','Verifikator','Diverifikasi','Foto sebelum','Foto sesudah','TTD requester','TTD verifikator','Catatan']);h.font={bold:true};h.eachCell(z=>{z.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.blue}};z.border=XBOX});
  const img=(d,r,c)=>{if(!d||!/^data:image\/jpeg/.test(d))return;try{const id=wb.addImage({base64:d,extension:'jpeg'});ws.addImage(id,{tl:{col:c,row:r-1},ext:{width:96,height:44}})}catch(e){console.error(e)}};
  woMonth().forEach(o=>{const r=ws.addRow([o.no,o.date,o.item,o.unit,o.nama,woLbl(o),woGet(o,'pr.no'),woGet(o,'pr.st'),woGet(o,'vd.name'),woGet(o,'vd.st'),woGet(o,'vd.est'),woGet(o,'dn.date'),woGet(o,'dn.by'),woGet(o,'dn.ver')?'Ya':'Belum',(o.ph||[]).length?(o.ph.length+' foto tersimpan di aplikasi HSIMS'):'–',((o.dn||{}).ph||[]).length?(o.dn.ph.length+' foto tersimpan di aplikasi HSIMS'):'–','','',[woGet(o,'pr.cat'),woGet(o,'vd.cat'),woGet(o,'dn.cat')].filter(Boolean).join(' | ')]);r.eachCell(z=>z.border=XBOX);r.height=48;r.alignment={vertical:'middle',wrapText:true};img(o.sig,r.number,16);img(woGet(o,'dn.sig'),r.number,17)});
@@ -2759,7 +2761,7 @@ const PKFLOW={VD:'VC',OD:'OC',TOG:'TOG'},PKNM={VD:'VD · Vacant Dirty',OD:'OD ·
 const nowHM=()=>{const t=new Date();return pd(t.getHours())+':'+pd(t.getMinutes())};
 const pkShift=()=>{const h=new Date().getHours();return PKSH[h>=7&&h<14?0:h>=14&&h<21?1:2]};
 let PK={d:'',sh:'',ra:'',lt:'',room:'',rx:0,pasien:'',st:'',cls:'',cat:''};
-const RAW=10; /* RAW = bobot Worksheet RA dalam skor SLA Provices (usulan). Sesuai = durasi VD->VC <= standar kelas kamar (sama dengan Penyiapan Kamar) */
+const RAW=10; /* RAW = bobot Worksheet RA dalam skor SLA ICS (usulan). Sesuai = durasi VD->VC <= standar kelas kamar (sama dengan Penyiapan Kamar) */
 /* v:2 = data Start/Stop. Data lama (tanpa v) tetap dinilai seperti sebelumnya. null = tidak ada standar waktu. */
 const pkStd=x=>x.v==2?(x.st0=='VD'?+x.std:null):kStd(roomCls(x.room)||'k2');
 const pkHas=x=>pkStd(x)!=null,pkOk=x=>+x.dur<=pkStd(x);
@@ -2778,8 +2780,8 @@ const pkInfo=()=>PK.st=='VD'?'VD → VC (kamar check out): standar waktu '+kStd(
 function pkSync(){const l=$('#pkcll');if(l)l.hidden=PK.st!='VD';const c=$('#pkcl');if(c)c.value=pkCls();const i=$('#pkinfo');if(i)i.textContent=pkInfo()}
 V.pk=()=>{if(!PK.sh)PK.sh=pkShift();
  const L=pkList(),lb=u=>/^Ward \d+$/.test(u)?u.slice(5):u,adm=isAdmin();
- return`<div class="row"><div><p class="eyebrow">HK-04 · Housekeeping · PT Provices Indonesia</p><h1>Worksheet Room Attendant</h1></div>${mbar()}</div>
-${(()=>{const c=pkCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><div class="sub">RA · Bobot SLA ${RAW}% · Target 100% kamar VD → VC selesai sesuai standar waktu kelas</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} kamar sesuai standar · otomatis masuk skor SLA Provices dan Dashboard</div></div>`})()}
+ return`<div class="row"><div><p class="eyebrow">HK-04 · Housekeeping · PT ICS Indonesia</p><h1>Worksheet Room Attendant</h1></div>${mbar()}</div>
+${(()=>{const c=pkCalc(),v=c.d?c.n/c.d:null;return`<div class="card adm-only"><div class="sub">RA · Bobot SLA ${RAW}% · Target 100% kamar VD → VC selesai sesuai standar waktu kelas</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} kamar sesuai standar · otomatis masuk skor SLA ICS dan Dashboard</div></div>`})()}
 <div class="card"><h2>Pembersihan kamar</h2><p class="sub">Isi data lalu ketuk <b>Start</b> saat mulai, dan <b>Stop</b> saat selesai. Waktu dan durasi tercatat otomatis. VD → VC, OD → OC, TOG (Take Out Garbage).</p>
 <div class="f"><label>Tanggal<input type="date" data-pk="d" value="${esc(PK.d||TODAY)}"></label><label>Shift *<select data-pk="sh">${PKSH.map(x=>`<option ${x==PK.sh?'selected':''}>${esc(x)}`).join('')}</select></label><label>Nama RA *<input data-pk="ra" size="16" value="${esc(PK.ra)}"></label></div>
 <div style="margin-top:12px"><div class="sub" style="margin-bottom:6px">Lantai / Ward *</div><div class="tgl" style="flex-wrap:wrap">${Object.keys(KROOMS).filter(u=>/^Ward \d+$/.test(u)).map(u=>`<button type="button" data-pklt="${esc(u)}" class="${PK.lt==u?'on':''}">${esc(lb(u))}</button>`).join('')}</div></div>
@@ -2876,12 +2878,12 @@ ${d?`<p class="sub" style="margin-top:10px">File: <b>${esc(d.file)}</b> · diung
 <div class="card"><h2>Turn over karyawan ${M.slice(0,4)} · ${esc(v)}</h2><div class="tw" style="margin-top:10px;overflow-x:auto">${toSheet(d)}</div></div>`:'<p class="sub" style="margin-top:10px">Belum ada file diunggah.</p></div>'}`}
 Object.keys(TOVK).forEach(k=>{V[k]=()=>{const v=TOVK[k],d=toD(v),c=d?toCalc(d):null;return`<div class="row"><div><p class="eyebrow">TO · ${esc(v)} · Turnover karyawan</p><h1>Turnover ${esc(v)}</h1></div>${mbar()}</div><div class="card adm-only"><div class="sub">Turnover · Bobot SLA ${TOW}% · Target ≤ ${TOT*100}%</div><div class="big ${c&&c.r!=null?c.r<=TOT?'ok':'bad':''}">${c&&c.r!=null?P(c.k,c.mp):'–'}</div><div class="sub">${c?c.k+' resign/mutasi dari '+c.mp+' man power · otomatis masuk skor SLA '+esc(v)+' dan Dashboard':'Belum ada file diunggah'}</div></div>${toCard(v)}`}});
 const MS3=['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGU','SEP','OKT','NOV','DES'];
-/* --- Mesin (Provices) --- */
+/* --- Mesin (ICS) --- */
 const msList=()=>{S.ms=S.ms||{list:[],rec:{}};return S.ms.list},msRec=m=>(S.ms.rec[m||M]=S.ms.rec[m||M]||{});
 const MSS={baik:['Baik','ok'],servis:['Perlu servis','warn'],rusak:['Rusak','bad']};
 function msCalc(m){msList();const r=S.ms.rec[m||M]||{},ids=Object.keys(r).filter(i=>S.ms.list.some(x=>x.id==i));return{n:ids.filter(i=>r[i].s=='baik').length,d:ids.length}}
 V.msn=()=>{const L=msList(),r=msRec(),c=msCalc(),adm=isAdmin(),v=c.d?c.n/c.d:null;
- return`<div class="row"><div><p class="eyebrow">MS · Provices · Mesin & peralatan</p><h1>Mesin Provices</h1></div>${mbar()}</div><div class="card adm-only"><div class="sub">Mesin · Bobot SLA ${MSW}% · Target 100% mesin kondisi baik</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} mesin terperiksa dalam kondisi baik</div></div>
+ return`<div class="row"><div><p class="eyebrow">MS · ICS · Mesin & peralatan</p><h1>Mesin ICS</h1></div>${mbar()}</div><div class="card adm-only"><div class="sub">Mesin · Bobot SLA ${MSW}% · Target 100% mesin kondisi baik</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} mesin terperiksa dalam kondisi baik</div></div>
 <div class="card"><div class="row"><h2>Kondisi mesin · ${MU()}</h2><span style="display:flex;gap:8px;flex-wrap:wrap">${adm?'<label class="btn" style="cursor:pointer">Impor dari Excel<input type="file" accept=".xlsx" data-msimp="1" hidden></label>':''}${adm&&L.length?'<button class="btn" data-msall="1" style="color:var(--bad)">Hapus semua</button>':''}<button class="btn acc" data-msxl="1">Unduh Excel</button></span></div><p class="sub">Pilih kondisi tiap mesin bulan ini, tulis catatan, lalu (opsional) foto. Tersimpan otomatis.</p><div class="tw" style="margin-top:10px"><table><tr><th>Mesin</th><th>Tgl service</th><th>Jml</th><th>Kondisi</th><th>Catatan</th><th>Foto</th>${adm?'<th></th>':''}</tr>${L.map(x=>{const q=r[x.id]||{};return`<tr><td>${esc(x.nama)}<div class="sub">${esc(x.no)}</div></td><td>${esc(x.svc)}</td><td>${x.jml||''}</td><td><select data-msst="${x.id}"><option value="">–</option>${Object.entries(MSS).map(([k,z])=>`<option value="${k}" ${q.s==k?'selected':''}>${z[0]}</option>`).join('')}</select></td><td><input data-msct="${x.id}" value="${esc(q.cat||'')}" size="16"></td><td>${q.ph?`<a href="#" data-phv="${q.ph}">Foto ✓</a> `:''}<label class="btn sm" style="cursor:pointer">+<input type="file" accept="image/*" capture="environment" data-msph="${x.id}" hidden></label></td>${adm?`<td><button class="btn sm" data-msdel="${x.id}" style="color:var(--bad)">Hapus</button></td>`:''}</tr>`}).join('')||'<tr><td colspan="8" class="sub">Belum ada mesin. Admin menambah di bawah atau unggah Excel.</td></tr>'}</table></div></div>
 ${adm?`<div class="card"><h2>Tambah mesin (admin)</h2><div class="f"><label>Nama mesin<input id="msn1" placeholder="Scrubber dryer"></label><label>Nomor mesin<input id="msn2"></label><label>Tgl service<input id="msn3" placeholder="2026-04-13"></label><label>Jumlah<input id="msn4" type="number" size="4" style="width:70px"></label><button class="btn acc" data-msadd="1">Tambah</button></div></div>`:''}`};
 /* --- Absen karyawan CSI --- */
@@ -2923,22 +2925,22 @@ async function xB(k,v){const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';co
  if(k=='pk'){ws.name='Worksheet RA';ws.addRow(['WORKSHEET ROOM ATTENDANT – '+MU()]).font={bold:true,size:14};ws.addRow([]);put(['No','Tanggal','Shift','Lantai','Nomor kamar','Nama pasien','Status kamar','Waktu mulai','Waktu selesai','Durasi (menit)','Standar (menit)','Hasil','Nama RA','Catatan'],pkList().slice().reverse().map((x,i)=>[i+1,x.date,x.shift||'',/^Ward \d+$/.test(x.lt)?x.lt.slice(5):x.lt,x.room,x.pasien||'',pkSt(x),x.wm||'',x.ws||'',x.dur??'',pkStd(x)??'–',pkRes(x),x.ra||'',x.cat||'']),[6,12,22,10,12,22,14,12,12,14,16,14,20,30]);return['KPI-Worksheet-RA-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
  if(k=='ms')return await msBuild();
  ws.addRow(['ABSEN KARYAWAN CSI – '+MU()]).font={bold:true,size:14};ws.addRow([]);put(['No','Tanggal','Jam','Nama','Foto','Latitude','Longitude','Akurasi (m)'],abRec().slice().sort((a,b)=>a.ts.localeCompare(b.ts)).map((x,i)=>[i+1,x.date,x.ts.slice(11,16),x.nama,L(x.ph),x.lat,x.lng,x.acc]),[6,12,8,28,12,14,14,12]);return['KPI-Absen-CSI-'+M+'.xlsx',await wb.xlsx.writeBuffer()]}
-async function xNew(){let ok=0,t=0;for(const [k,v] of [['to','Provices'],['to','Sodexo'],['to','CSI'],['ms'],['ab'],['pk']]){if(k=='pk'&&!pkList().length)continue;if(k=='to'&&!toD(v)||k=='ms'&&!msList().length||k=='ab'&&!abRec().length)continue;t++;try{const [fn,b]=await xB(k,v);if(await upDrive(fn,b,true)===true)ok++}catch(e){console.error(e)}}return[ok,t]}
+async function xNew(){let ok=0,t=0;for(const [k,v] of [['to','ICS'],['to','Sodexo'],['to','CSI'],['ms'],['ab'],['pk']]){if(k=='pk'&&!pkList().length)continue;if(k=='to'&&!toD(v)||k=='ms'&&!msList().length||k=='ab'&&!abRec().length)continue;t++;try{const [fn,b]=await xB(k,v);if(await upDrive(fn,b,true)===true)ok++}catch(e){console.error(e)}}return[ok,t]}
 const _vxA=vxAll;vxAll=async function(){const a=await _vxA();let b=[0,0];try{b=await xNew()}catch(e){}return[a[0]+b[0],a[1]+b[1]]};
 /* --- Skor SLA, dashboard, laporan, menu cepat --- */
 const _trIt=trIt;trIt=function(v,m,it){_trIt(v,m,it);const d=toD(v,m);if(d){const s=toScore(toCalc(d,m).r);if(s!=null)it.push([TOW,s])}
- if(v=='Provices'){const c=msCalc(m);if(c.d)it.push([MSW,c.n/c.d*100]);}if(v=='CSI'){const c=abCalc(m);if(c.d)it.push([ABW,Math.min(100,c.n/c.d*100)])}};
+ if(v=='ICS'){const c=msCalc(m);if(c.d)it.push([MSW,c.n/c.d*100]);}if(v=='CSI'){const c=abCalc(m);if(c.d)it.push([ABW,Math.min(100,c.n/c.d*100)])}};
 const _mgV=mgVal;mgVal=function(k){if(TOVK[k]){const d=toD(TOVK[k]),c=d?toCalc(d):null;return{code:'TO',txt:c&&c.r!=null?P(c.k,c.mp):'–',cls:c&&c.r!=null?c.r<=TOT?'ok':'bad':'',d:'Karyawan keluar / rata-rata headcount (maks '+TOT*100+'%)'}}
  if(k=='msn'){const c=msCalc();return{code:'MS',txt:P(c.n,c.d),cls:c.d?c.n/c.d>=TGT?'ok':'warn':'',d:'Mesin kondisi baik / mesin terperiksa'}}
  if(k=='pk'){const c=pkCalc();return{code:'RA',txt:c.d?P(c.n,c.d):'–',cls:c.d?c.n/c.d>=TGT?'ok':c.n/c.d>=.9?'warn':'bad':'',d:'Kamar VD → VC sesuai standar waktu / total kamar VD → VC'}}
  if(k=='abs'){const c=abCalc();return{code:'AB',txt:c.n+'/'+c.d+' hari',cls:c.d&&c.n/c.d>=TGT?'ok':'warn',d:'Hari dengan absen (nama, foto, GPS)'}}return _mgV(k)};
 const _dsh=V.dash,DXL={top:'Turnover',tos:'Turnover',toc:'Turnover',msn:'Mesin',pk:'Worksheet RA',abs:'Absen'};
 {const st=document.createElement('style');st.textContent='.dxt{display:flex;gap:6px;margin-top:auto;padding-top:6px;border-top:1px solid var(--line)}.dxt button{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:12px;padding:4px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}.dxt .dc{font-weight:700;color:var(--mute)}.dxt button span{overflow:hidden;text-overflow:ellipsis}.dxt b{font-weight:700}.dxt b.ok{color:var(--ok)}.dxt b.warn{color:var(--warn)}.dxt b.bad{color:var(--bad)}';document.head.append(st)}
-V.dash=()=>{let h=_dsh();[['Housekeeping · Provices',[]],[(VP.Sodexo||[])[1],[]],[(VP.CSI||[])[1],[]]].forEach(([t,ks])=>{const a=t?h.indexOf('<h2>'+esc(t)+'</h2>'):-1;if(a<0)return;const z=h.indexOf('</section>',a);if(z<0)return;
+V.dash=()=>{let h=_dsh();[['Housekeeping · ICS',[]],[(VP.Sodexo||[])[1],[]],[(VP.CSI||[])[1],[]]].forEach(([t,ks])=>{const a=t?h.indexOf('<h2>'+esc(t)+'</h2>'):-1;if(a<0)return;const z=h.indexOf('</section>',a);if(z<0)return;
   const c=ks.filter(allowed).map(k=>{const x=mgVal(k);return`<button type="button" data-go="${k}" title="${esc(x.d)}"><span><span class="dc">${x.code}</span> ${DXL[k]}</span><b class="${x.cls}">${esc(x.txt)}</b></button>`}).join('');
   if(c)h=h.slice(0,z)+'<div class="dxt">'+c+'</div>'+h.slice(z)});return h};
 let XT='';
-const _rep3=V.rep;V.rep=()=>{const h=_rep3();if(!TRV.includes(repV))return h;const ex=repV=='Provices'?[['to','TO · Turnover'],['ms','MS · Mesin'],['wo','WO · Work / Repair Order']]:repV=='CSI'?[['to','TO · Turnover'],['ab','AB · Absen karyawan']]:[['to','TO · Turnover']];
+const _rep3=V.rep;V.rep=()=>{const h=_rep3();if(!TRV.includes(repV))return h;const ex=repV=='ICS'?[['to','TO · Turnover'],['ms','MS · Mesin'],['wo','WO · Work / Repair Order']]:repV=='CSI'?[['to','TO · Turnover'],['ab','AB · Absen karyawan']]:[['to','TO · Turnover']];
  if(!ex.some(x=>x[0]==XT))XT='';const strip=`<div class="tgl" style="justify-self:start;flex-wrap:wrap"><button data-xt="" class="${XT?'':'on'}">Rekap KPI</button>${ex.map(([k,n])=>`<button data-xt="${k}" class="${XT==k?'on':''}">${n}</button>`).join('')}</div>`;
  const i=h.indexOf('<div class="card">');if(i<0)return h+strip;const hd=h.slice(0,i);
  if(!XT)return hd+strip+h.slice(i);
@@ -2948,7 +2950,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-xt]');if(b
 const _slaX=V.sla;V.sla=()=>{let h=_slaX();const a=h.indexOf('Rincian '),z=a<0?-1:h.indexOf('</table>',a);if(z<0)return h;
  const f=(v,n,tg,w,cap,s)=>`<tr><td>${v}</td><td>${n}</td><td>${tg}</td><td>${w}%</td><td>${cap}</td><td>${s==null?'–':f1(s)}</td></tr>`;let r='';
  VEN.forEach(([v])=>{const d=toD(v),c=d?toCalc(d):null;r+=f(v,'TO Turnover karyawan','≤ '+TOT*100+'%',TOW,c&&c.r!=null?P(c.k,c.mp):'–',c?toScore(c.r):null)});
- {const c=msCalc();r+=f('Provices','MS Kondisi mesin & peralatan','100%',MSW,P(c.n,c.d),c.d?c.n/c.d*100:null)}
+ {const c=msCalc();r+=f('ICS','MS Kondisi mesin & peralatan','100%',MSW,P(c.n,c.d),c.d?c.n/c.d*100:null)}
  {const c=abCalc();r+=f('CSI','AB Absen karyawan harian','100%',ABW,c.d?P(c.n,c.d):'–',c.d?Math.min(100,c.n/c.d*100):null)}
  return h.slice(0,z)+r+h.slice(z)};
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};
@@ -3201,10 +3203,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ckrm]');if
 
 draw();
 
-/* ===== Semua menu Provices · Sodexo · CSI terintegrasi: TO Turnover, MS Mesin, AB Absen, TR Training masuk Dashboard, Rekap KPI, SLA, Excel & CSV ===== */
-const XKM={top:['Provices','TO'],tos:['Sodexo','TO'],toc:['CSI','TO'],msn:['Provices','MS'],abs:['CSI','AB'],trp:['Provices','TR'],trs:['Sodexo','TR'],trc:['CSI','TR']},
+/* ===== Semua menu ICS · Sodexo · CSI terintegrasi: TO Turnover, MS Mesin, AB Absen, TR Training masuk Dashboard, Rekap KPI, SLA, Excel & CSV ===== */
+const XKM={top:['ICS','TO'],tos:['Sodexo','TO'],toc:['CSI','TO'],msn:['ICS','MS'],abs:['CSI','AB'],trp:['ICS','TR'],trs:['Sodexo','TR'],trc:['CSI','TR']},
  XNM={TO:'Turnover Karyawan',MS:'Kondisi Mesin & Peralatan',AB:'Absen Karyawan Harian',TR:'Training Karyawan'},
- XKL=[['top','Provices'],['msn','Provices'],['trp','Provices'],['tos','Sodexo'],['trs','Sodexo'],['toc','CSI'],['abs','CSI'],['trc','CSI']],
+ XKL=[['top','ICS'],['msn','ICS'],['trp','ICS'],['tos','Sodexo'],['trs','Sodexo'],['toc','CSI'],['abs','CSI'],['trc','CSI']],
  XMON={top:1,tos:1,toc:1,msn:1,trp:1,trs:1,trc:1};
 function xv(pg,m){m=m||M;const q=XKM[pg];if(!q)return null;const vd=q[0],t=q[1],base={code:t,name:XNM[t]};
  if(t=='TO'){const d=toD(vd);if(!d)return null;const c=toCalc(d,m);if(c.r==null)return null;const s=toScore(c.r);return{...base,n:c.k,d:c.mp,v:s/100,txt:P(c.k,c.mp),s,w:TOW,tg:'≤ '+TOT*100+'%'}}
@@ -3212,27 +3214,27 @@ function xv(pg,m){m=m||M;const q=XKM[pg];if(!q)return null;const vd=q[0],t=q[1],
  if(t=='AB'){const c=abCalc(m);if(!c.d)return null;const v=Math.min(1,c.n/c.d);return{...base,n:c.n,d:c.d,v,txt:P(c.n,c.d),s:v*100,w:ABW,tg:'100%'}}
  const d=trDm(vd,m);if(!d||!d.rows.length)return null;const z=trSt(d.rows),v=Math.min(1,z.y/z.n);return{...base,n:z.y,d:z.n,v,txt:P(z.y,z.n),s:v*100,w:TRW,tg:'100%'}}
 {const _k=DSHK;DSHK=()=>{const a=_k();XKL.forEach(([pg,vd])=>{if(allowed(pg))a.push({pg,code:XKM[pg][1],name:XNM[XKM[pg][1]],g:vd,x:1})});return a}}
-/* ===== Work / Repair Order (Provices): Dashboard, Rekap KPI, Skor Vendor SLA. Capaian = WO selesai / total WO bulan itu (bobot WOW% = usulan) ===== */
+/* ===== Work / Repair Order (ICS): Dashboard, Rekap KPI, Skor Vendor SLA. Capaian = WO selesai / total WO bulan itu (bobot WOW% = usulan) ===== */
 const WOW=10;
 function woCalc(m){const L=woList().filter(o=>String(o.date).startsWith(m||M));return{n:L.filter(o=>o.s>4).length,d:L.length}}
-XKM.wo=['Provices','WO'];XNM.WO='Work / Repair Order';XKL.splice(XKL.findIndex(q=>q[0]=='msn')+1,0,['wo','Provices']);XMON.wo=1;
+XKM.wo=['ICS','WO'];XNM.WO='Work / Repair Order';XKL.splice(XKL.findIndex(q=>q[0]=='msn')+1,0,['wo','ICS']);XMON.wo=1;
 {const _x=xv;xv=function(pg,m){if(pg=='wo'){const c=woCalc(m);if(!c.d)return null;const v=c.n/c.d;return{code:'WO',name:XNM.WO,n:c.n,d:c.d,v,txt:P(c.n,c.d),s:v*100,w:WOW,tg:'100%'}}return _x.apply(this,arguments)}}
-{const _t=trIt;trIt=function(v,m,it){_t(v,m,it);if(v=='Provices'){const c=woCalc(m);if(c.d)it.push([WOW,c.n/c.d*100])}}}
+{const _t=trIt;trIt=function(v,m,it){_t(v,m,it);if(v=='ICS'){const c=woCalc(m);if(c.d)it.push([WOW,c.n/c.d*100])}}}
 {const _g=mgVal;mgVal=function(k){if(k=='wo'){const c=woCalc();return{code:'WO',txt:P(c.n,c.d),cls:c.d?c.n/c.d>=TGT?'ok':c.n/c.d>=.9?'warn':'bad':'',d:'Work Order selesai / total order bulan ini'}}return _g.apply(this,arguments)}}
-{const _s=V.sla;V.sla=()=>{let h=_s();const a=h.indexOf('Rincian '),z=a<0?-1:h.indexOf('</table>',a);if(z<0)return h;const c=woCalc();return h.slice(0,z)+`<tr><td>Provices</td><td>WO Work / Repair Order</td><td>100%</td><td>${WOW}%</td><td>${P(c.n,c.d)}</td><td>${c.d?f1(c.n/c.d*100):'–'}</td></tr>`+h.slice(z)}}
+{const _s=V.sla;V.sla=()=>{let h=_s();const a=h.indexOf('Rincian '),z=a<0?-1:h.indexOf('</table>',a);if(z<0)return h;const c=woCalc();return h.slice(0,z)+`<tr><td>ICS</td><td>WO Work / Repair Order</td><td>100%</td><td>${WOW}%</td><td>${P(c.n,c.d)}</td><td>${c.d?f1(c.n/c.d*100):'–'}</td></tr>`+h.slice(z)}}
 {const _dv=dayVal;dayVal=function(pg,date){if(pg=='abs'){if(date>TODAY)return null;return{n:abRec(date.slice(0,7)).some(x=>x.date==date)?1:0,d:1}}return _dv(pg,date)}}
-/* Rekap KPI: tambahkan baris TO/MS/AB/TR (+ Bobot, Skor, skor vendor untuk Provices) */
-{const _r=V.rep;V.rep=()=>{let h=_r();if(typeof XT!='undefined'&&XT)return h;const v=repV;if(!['Provices','Sodexo','CSI'].includes(v))return h;
+/* Rekap KPI: tambahkan baris TO/MS/AB/TR (+ Bobot, Skor, skor vendor untuk ICS) */
+{const _r=V.rep;V.rep=()=>{let h=_r();if(typeof XT!='undefined'&&XT)return h;const v=repV;if(!['ICS','Sodexo','CSI'].includes(v))return h;
  const a=h.indexOf('<th>Kode</th><th>Indikator</th>');if(a<0)return h;const z=h.indexOf('</table>',a);if(z<0)return h;
  const rows=XKL.filter(q=>q[1]==v).map(([pg])=>{const x=xv(pg),t=XKM[pg][1],cls=x?(x.v>=TGT?'ok':x.v>=.9?'warn':'bad'):'';
   return`<tr><td>${t}</td><td>${XNM[t]}</td><td>${x?x.n:''}</td><td>${x?x.d:''}</td><td class="${cls}">${x?x.txt:'–'}</td><td>${x?x.tg:(t=='TO'?'≤ '+TOT*100+'%':'100%')}</td><td>${x?x.w:({TO:TOW,MS:MSW,AB:ABW,TR:TRW,WO:WOW})[t]}%</td><td>${x?f1(x.s):'–'}</td></tr>`}).join('');
  let seg=h.slice(a,z);
- if(v=='Provices'){seg=seg.replace('<th>Target</th></tr>','<th>Target</th><th>Bobot</th><th>Skor</th></tr>').replace(/<tr><td>(HK-\d\d)<\/td>(.*?)<\/tr>/g,(m0,code,rest)=>{const k=Object.keys(INFO).find(q=>INFO[q][0]==code),c=k?CALC[k](M):{n:0,d:0};return`<tr><td>${code}</td>${rest}<td>${HW[k]}%</td><td>${c.d?f1(Math.min(100,c.n/c.d*100)):'–'}</td></tr>`});
-  const s=vs('Provices',M),r=rate(s);seg+=rows+`<tr><td colspan="7"><b>Skor vendor Provices</b></td><td><b class="${r[1]}">${f1(s)} (${r[0]})</b></td></tr>`}
+ if(v=='ICS'){seg=seg.replace('<th>Target</th></tr>','<th>Target</th><th>Bobot</th><th>Skor</th></tr>').replace(/<tr><td>(HK-\d\d)<\/td>(.*?)<\/tr>/g,(m0,code,rest)=>{const k=Object.keys(INFO).find(q=>INFO[q][0]==code),c=k?CALC[k](M):{n:0,d:0};return`<tr><td>${code}</td>${rest}<td>${HW[k]}%</td><td>${c.d?f1(Math.min(100,c.n/c.d*100)):'–'}</td></tr>`});
+  const s=vs('ICS',M),r=rate(s);seg+=rows+`<tr><td colspan="7"><b>Skor vendor ICS</b></td><td><b class="${r[1]}">${f1(s)} (${r[0]})</b></td></tr>`}
  else{const i=seg.indexOf('<tr><td colspan="7"><b>Skor vendor');seg=i<0?seg+rows:seg.slice(0,i)+rows+seg.slice(i)}
  return h.slice(0,a)+seg+h.slice(z)}}
 {const _s=sRK;sRK=function(wb,nm){_s(wb,nm);const ws=wb.worksheets[wb.worksheets.length-1],C={h:'center'};let r=5+Object.keys(CALC).length;
- XKL.filter(q=>q[1]=='Provices').forEach(([pg])=>{const x=xv(pg),t=XKM[pg][1];put(ws,r,1,t,C);put(ws,r,2,XNM[t]);put(ws,r,3,x?x.n:'',C);put(ws,r,4,x?x.d:'',C);put(ws,r,5,x&&x.d?x.n/x.d:'',{...C,nf:'0.0%'});put(ws,r,6,t=='TO'?TOT:1,{...C,nf:'0%'});r++})}}
+ XKL.filter(q=>q[1]=='ICS').forEach(([pg])=>{const x=xv(pg),t=XKM[pg][1];put(ws,r,1,t,C);put(ws,r,2,XNM[t]);put(ws,r,3,x?x.n:'',C);put(ws,r,4,x?x.d:'',C);put(ws,r,5,x&&x.d?x.n/x.d:'',{...C,nf:'0.0%'});put(ws,r,6,t=='TO'?TOT:1,{...C,nf:'0%'});r++})}}
 
 /* ===== MESIN: input bebas (ketik sendiri) + laporan format Excel "KELENGKAPAN MESIN DAN ALAT PEMBERSIH" ===== */
 const MSMON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -3243,7 +3245,7 @@ const msCell=(x,m)=>{const q=((S.ms.rec||{})[m]||{})[x.id];if(!q)return'';const 
 const msFoto=x=>{for(let i=12;i>=1;i--){const q=((S.ms.rec||{})[M.slice(0,4)+'-'+pd(i)]||{})[x.id];if(q&&q.ph)return q.ph}return null};
 const msSumH=()=>{const c=msCalc(),v=c.d?c.n/c.d:null;return`<div class="sub">Mesin · Bobot SLA ${MSW}% · Target 100% mesin kondisi baik</div><div class="big ${v==null?'':v>=TGT?'ok':v>=.9?'warn':'bad'}">${P(c.n,c.d)}</div><div class="sub">${c.n} dari ${c.d} mesin terperiksa dalam kondisi baik</div>`};
 V.msn=()=>{const L=msList(),r=msRec(),adm=isAdmin(),rows=L.map(x=>{const q=r[x.id]||{};return`<tr><td data-l="Mesin" style="min-width:230px"><input data-msf="${x.id}|nama" value="${esc(x.nama)}" placeholder="Nama mesin" style="display:block;box-sizing:border-box;width:100%;margin-bottom:4px"><input data-msf="${x.id}|no" value="${esc(x.no||'')}" placeholder="Nomor mesin" style="display:block;box-sizing:border-box;width:100%"></td><td data-l="Tgl service"><input data-msf="${x.id}|svc" value="${esc(x.svc||'')}" placeholder="2026-04-13" style="width:130px"></td><td data-l="Jml"><input type="number" min="0" data-msf="${x.id}|jml" value="${esc(x.jml||'')}" style="width:76px"></td><td data-l="Kondisi"><input data-msk="${x.id}" list="mskl" value="${esc(msKd(q))}" placeholder="Kondisi mesin baik" style="min-width:210px"></td><td data-l="Catatan"><input data-msct="${x.id}" value="${esc(q.cat||'')}" placeholder="Catatan" style="min-width:170px"></td><td data-l="Foto" style="white-space:nowrap">${q.ph?`<a href="#" data-phv="${q.ph}">Foto ✓</a> `:''}<label class="btn sm" style="cursor:pointer">+<input type="file" accept="image/*" capture="environment" data-msph="${x.id}" hidden></label></td><td><button class="btn sm" data-msdel="${x.id}" style="color:var(--bad)">Hapus</button></td></tr>`}).join('');
- return`<div class="row"><div><p class="eyebrow">MS · Provices · Mesin & peralatan</p><h1>Mesin Provices</h1></div>${mbar()}</div><div class="card adm-only" id="mssum">${msSumH()}</div>
+ return`<div class="row"><div><p class="eyebrow">MS · ICS · Mesin & peralatan</p><h1>Mesin ICS</h1></div>${mbar()}</div><div class="card adm-only" id="mssum">${msSumH()}</div>
 <div class="card"><div class="row"><h2>Kondisi mesin · ${MU()}</h2><span style="display:flex;gap:8px;flex-wrap:wrap">${adm?'<label class="btn" style="cursor:pointer">Impor dari Excel<input type="file" accept=".xlsx" data-msimp="1" hidden></label>':''}<button class="btn" data-msnew="1">+ Tambah mesin</button>${adm&&msList().length?'<button class="btn" data-msall="1" style="color:var(--bad)">Hapus semua</button>':''}<button class="btn acc" data-msxl="1">Unduh Excel</button></span></div><p class="sub">Ketik sendiri semua isian: Mesin, Tgl service, Jml, Kondisi, Catatan, lalu (opsional) foto. Tersimpan otomatis. Kondisi bebas ditulis; mesin dihitung <b>tidak baik</b> bila kondisinya memuat kata rusak, tidak berfungsi, perlu pengecekan, patah, drop, atau harus ganti.</p><datalist id="mskl"><option value="Kondisi mesin baik"><option value="Perlu pengecekan teknisi"><option value="Rusak"><option value="Sudah ada perbaikan"></datalist>
 <div class="tw" style="margin-top:10px"><table class="mst"><tr><th>Mesin</th><th>Tgl service</th><th>Jml</th><th>Kondisi</th><th>Catatan</th><th>Foto</th><th></th></tr>${rows||'<tr><td colspan="7" class="sub">Belum ada mesin. Tekan "+ Tambah mesin" untuk mulai mengisi.</td></tr>'}</table></div><p style="margin-top:10px"><button class="btn" data-msnew="1">+ Tambah mesin</button></p></div>`};
 function msReport(){const Y=M.slice(0,4),L=msList().filter(x=>x.nama||x.no),mons=Array.from({length:12},(_,i)=>Y+'-'+pd(i+1)),bad=m=>L.filter(x=>{const q=((S.ms.rec||{})[m]||{})[x.id];return q&&(q.s=='rusak'||q.s=='servis')}).length,tot=L.reduce((a,x)=>a+(+x.jml||0),0);
@@ -3261,7 +3263,7 @@ async function msBuild(){const wb=new ExcelJS.Workbook();wb.creator='HSIMS KPI';
  ws.mergeCells('B'+r+':E'+r);ws.getCell('B'+r).value='Total Mesin rusak ';ws.getCell(r,6).value=L.reduce((a,x)=>a+(+x.jml||0),0);mons.forEach((m,i)=>ws.getCell(r,7+i).value=bad(m));
  for(let c=1;c<=18;c++){const z=ws.getCell(r,c);z.font={bold:true};z.border=XBOX;z.alignment={horizontal:'center'}}
  ws.views=[{state:'frozen',xSplit:3,ySplit:3}];ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
- return['KPI-Mesin-Provices-'+Y+'.xlsx',await wb.xlsx.writeBuffer()]}
+ return['KPI-Mesin-ICS-'+Y+'.xlsx',await wb.xlsx.writeBuffer()]}
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
  if(d.msf){const[id,f]=d.msf.split('|'),x=msList().find(z=>z.id==id);if(!x)return;x[f]=f=='jml'?(t.value===''?'':+t.value):t.value.trim();saveW(()=>{});return}
  if(d.msk){const id=d.msk,v=t.value.trim();if(!msList().some(z=>z.id==id))return;const q=msRec()[id]=msRec()[id]||{};if(v){q.k=v;q.s=msCls(v)}else{delete q.k;delete q.s}
