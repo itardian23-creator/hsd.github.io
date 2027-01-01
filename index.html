@@ -3266,6 +3266,8 @@ function fdTables(){const Y=M.slice(0,4),R=fdYear(),sum=f=>R.reduce((a,r)=>a+f(r
 /* tiket: batas penyelesaian 15 menit sejak dicatat */
 const FDSLA=15;
 const fdCan=()=>isAdmin()||authed()=='leaderiss';
+const fdNama=x=>(FD.nm&&FD.nm[x.id]!=null?FD.nm[x.id]:x.ptg||'').trim();
+const fdKurang=x=>[fdNama(x)?'':'nama petugas',fdFp(x)?'':'foto sebelum',x.ph2?'':'foto sesudah'].filter(Boolean);
 const fdMs=s=>new Date(String(s).replace(' ','T')).getTime();
 const fdUsed=x=>{const end=x.st=='Closed'?fdMs(x.tc):Date.now();return(end-fdMs(x.t))/60000};
 const fdLate=x=>fdUsed(x)>FDSLA;
@@ -3279,14 +3281,15 @@ function fdTicket(x,adm){const open=x.st=='Open';
 <div data-fdsla="${esc(x.id)}" class="${fdLate(x)?'bad':open?'warn':'ok'}">${fdSlaTxt(x)}</div>
 ${x.ph||x.ph2?`<div style="display:flex;gap:8px;margin-top:8px">${fdImg(x.ph,'Sebelum')}${fdImg(x.ph2,'Sesudah')}</div>`:''}
 ${open&&!fdCan()?'<p class="sub">Menunggu follow up dari Leader ISS / admin.</p>':''}
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${open&&fdCan()?`<button type="button" class="btn acc" data-fda="close" data-id="${esc(x.id)}">Selesai</button><label class="btn">${x.ph2?'Ganti foto sesudah':'Foto sesudah'}<input type="file" accept="image/*" data-fdph="${esc(x.id)}" hidden></label>`:''}${adm?`<button type="button" class="btn sm" data-fda="del" data-id="${esc(x.id)}" style="color:var(--bad)">Hapus</button>`:''}</div></div>`}
+${open&&fdCan()?`<div class="f" style="margin-top:8px"><label style="flex:1 1 220px">Nama petugas pelaksana *<input data-fdptg="${esc(x.id)}" value="${esc(FD.nm&&FD.nm[x.id]!=null?FD.nm[x.id]:x.ptg||'')}" placeholder="Tulis nama petugas"></label></div><p class="sub" data-fdkurang style="margin-top:6px">${fdKurang(x).length?'Lengkapi dulu: '+fdKurang(x).join(', '):''}</p>`:''}
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${open&&fdCan()?`${fdFp(x)&&!x.ph?'':`<label class="btn">${x.ph?'Ganti foto sebelum':'Foto sebelum *'}<input type="file" accept="image/*" data-fdph="b:${esc(x.id)}" hidden></label>`}<label class="btn">${x.ph2?'Ganti foto sesudah':'Foto sesudah *'}<input type="file" accept="image/*" data-fdph="${esc(x.id)}" hidden></label><button type="button" class="btn acc" data-fda="close" data-id="${esc(x.id)}" style="${fdKurang(x).length?'display:none':''}">Selesai</button>`:''}${adm?`<button type="button" class="btn sm" data-fda="del" data-id="${esc(x.id)}" style="color:var(--bad)">Hapus</button>`:''}</div></div>`}
 const fdRole=()=>isAdmin()?'admin':authed()=='leaderiss'?'leader':'petugas';
 V.fd=()=>{const role=fdRole(),adm=role=='admin',d=FD.d;
  const opt=(a,v)=>a.map(k=>`<option ${k==v?'selected':''}>${k}</option>`).join('');
  const head=(judul,bulan)=>`<div class="row"><div><p class="eyebrow">Housekeeping · PT ISS Indonesia</p><h1>${judul}</h1></div>${bulan?mbar():''}</div>`;
  const input=`<div class="card" style="margin-top:12px"><h2>➕ Catat temuan</h2><p class="sub">Batas penyelesaian ${FDSLA} menit. Lewat dari itu tiket ditandai Terlambat.</p><div class="f"><label>Lokasi *<input data-fdd="lok" size="22" value="${esc(d.lok)}"></label><label>Kategori *<select data-fdd="kat"><option value="">–</option>${opt(FDK,d.kat)}</select></label><label>Nama penemu *<input data-fdd="pen" size="18" value="${esc(d.pen)}"></label></div>
 <div class="f" style="margin-top:10px"><label style="flex:1 1 320px">Catatan<input data-fdd="cat" value="${esc(d.cat||'')}"></label></div>
-<div class="row" style="justify-content:flex-start;gap:10px;margin-top:12px"><label class="btn">${d.ph?'Ganti foto temuan':'Foto temuan (opsional)'}<input type="file" accept="image/*" data-fdph="new" hidden></label>${fdPh(d.ph,'Lihat foto')}<button type="button" class="btn acc" data-fda="add">Simpan temuan</button></div></div>`;
+<div class="row" style="justify-content:flex-start;gap:10px;margin-top:12px"><label class="btn">${d.ph?'Ganti foto temuan':'Foto temuan (wajib) *'}<input type="file" accept="image/*" data-fdph="new" hidden></label>${fdPh(d.ph,'Lihat foto')}<button type="button" class="btn acc" data-fda="add">Simpan temuan</button></div></div>`;
  /* petugas: hanya input awal */
  if(role=='petugas')return head('HK Finding')+input;
  setTimeout(woHydrate,60);
@@ -3372,7 +3375,8 @@ XKM.fd=['ISS','FD'];XNM.FD='HK Finding';XKL.splice(XKL.findIndex(q=>q[0]=='wo')+
 {const _t=trIt;trIt=function(v,m,it){_t(v,m,it);if(v=='ISS'){const c=fdCalc(m);if(c.d)it.push([FDW,c.n/c.d*100])}}}
 {const _s=V.sla;V.sla=()=>{let h=_s();const a=h.indexOf('Rincian '),z=a<0?-1:h.indexOf('</table>',a);if(z<0)return h;const c=fdCalc();return h.slice(0,z)+`<tr><td>ISS</td><td>FD HK Finding</td><td>100%</td><td>${FDW}%</td><td>${P(c.n,c.d)}</td><td>${c.d?f1(c.n/c.d*100):'–'}</td></tr>`+h.slice(z)}}
 {const _g=mgVal;mgVal=function(k){if(k=='fd'){const c=fdCalc();return{code:'FD',txt:P(c.n,c.d),cls:fdCls(c),d:'Temuan Closed / total temuan bulan ini'}}return _g.apply(this,arguments)}}
-document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.fdd;if(k)FD.d[k]=t.value});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.fdd;if(k)FD.d[k]=t.value;
+ const id=t.dataset&&t.dataset.fdptg;if(id){(FD.nm=FD.nm||{})[id]=t.value;const x=fdGet(id),card=t.closest('.card');if(!x||!card)return;const kr=fdKurang(x),btn=card.querySelector('[data-fda=close]'),info=card.querySelector('[data-fdkurang]');if(btn)btn.style.display=kr.length?'none':'';if(info)info.textContent=kr.length?'Lengkapi dulu: '+kr.join(', '):''}});
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};
  if(d.fdd){FD.d[d.fdd]=t.value;return}
  if(d.fdf){FD[d.fdf]=t.value;FD.n=30;return fdRedraw()}
@@ -3380,15 +3384,15 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};
  if(d.fdph){const f=t.files[0];t.value='';if(!f)return;if(d.fdph!='new'&&!fdCan())return toast('Hanya Leader ISS atau admin yang bisa follow up');if(!GAS())return toast('Belum tersambung ke penyimpanan, foto belum bisa diunggah');
   try{toast('Mengunggah foto…',3000);const u0=URL.createObjectURL(f),u=await shrink(u0,1280,.72);URL.revokeObjectURL(u0);
    const r=await gas({action:'putPhoto',mime:'image/jpeg',name:'HKFinding_'+TODAY+'_'+Date.now()+'.jpg',data:u.split(',')[1]});PHC.set(r.id,u);
-   if(d.fdph=='new')FD.d.ph=r.id;else{const x=fdGet(d.fdph);if(x){fdPut({...x,ph2:r.id,ptg:authed()});save();saveW(()=>{})}}fdRedraw();toast('Foto terunggah')}
+   if(d.fdph=='new')FD.d.ph=r.id;else if(d.fdph.startsWith('b:')){const x=fdGet(d.fdph.slice(2));if(x){fdPut({...x,ph:r.id});save();saveW(()=>{})}}else{const x=fdGet(d.fdph);if(x){fdPut({...x,ph2:r.id});save();saveW(()=>{})}}fdRedraw();toast('Foto terunggah')}
   catch(er){toast('Gagal mengunggah foto: '+friendly(er).slice(0,60),4000)}}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fda]');if(!b)return;e.preventDefault();const a=b.dataset.fda,x=b.dataset.id&&fdGet(b.dataset.id);
  if(a=='more'){FD.n+=100;return fdRedraw()}
  if(a=='tab'){FD.tab=b.dataset.tab;FD.n=30;return fdRedraw()}
- if(a=='add'){const d=FD.d;if(!d.lok.trim()||!d.kat||!d.pen.trim())return toast('Isi lokasi, kategori, dan penemu');
+ if(a=='add'){const d=FD.d;if(!d.lok.trim()||!d.kat||!d.pen.trim())return toast('Isi lokasi, kategori, dan penemu');if(!d.ph)return toast('Foto temuan wajib diisi');
   fdPut({id:'m'+Date.now()+Math.random().toString(36).slice(2,6),t:nowS(),lok:d.lok.trim(),kat:d.kat,pen:d.pen.trim(),ptg:'',cat:(d.cat||'').trim(),st:'Open',tc:'',ph:d.ph});
   FD.d={lok:'',kat:'',pen:'',ptg:'',cat:'',ph:null};M=TODAY.slice(0,7);save();saveW(()=>toast('Temuan disimpan'));return fdRedraw()}
- if(a=='close'&&x){if(!fdCan())return toast('Hanya Leader ISS atau admin yang bisa follow up');x.ptg=authed();
+ if(a=='close'&&x){if(!fdCan())return toast('Hanya Leader ISS atau admin yang bisa follow up');const kr=fdKurang(x);if(kr.length)return toast('Lengkapi dulu: '+kr.join(', '));x.ptg=fdNama(x);x.fu=authed();
   if(!confirm('Tandai temuan ini selesai?'))return;fdPut({...x,st:'Closed',tc:nowS()});save();saveW(()=>toast('Temuan Closed'));return fdRedraw()}
  if(a=='del'&&x&&isAdmin()){if(!confirm('Hapus temuan ini?'))return;fdPut({...x,del:true});save();saveW(()=>{});return fdRedraw()}
  if(a=='xl')await fdXl()});
