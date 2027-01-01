@@ -3267,7 +3267,7 @@ function fdTables(){const Y=M.slice(0,4),R=fdYear(),sum=f=>R.reduce((a,r)=>a+f(r
 const FDSLA=15;
 const fdCan=()=>isAdmin()||authed()=='leaderiss';
 const fdNama=x=>(FD.nm&&FD.nm[x.id]!=null?FD.nm[x.id]:x.ptg||'').trim();
-const fdKurang=x=>[fdNama(x)?'':'nama petugas',fdFp(x)?'':'foto sebelum',x.ph2?'':'foto sesudah'].filter(Boolean);
+const fdKurang=x=>[fdNama(x)?'':'nama petugas',x.ph2?'':'foto sesudah'].filter(Boolean);
 const fdMs=s=>new Date(String(s).replace(' ','T')).getTime();
 const fdUsed=x=>{const end=x.st=='Closed'?fdMs(x.tc):Date.now();return(end-fdMs(x.t))/60000};
 const fdLate=x=>fdUsed(x)>FDSLA;
@@ -3282,7 +3282,7 @@ function fdTicket(x,adm){const open=x.st=='Open';
 ${x.ph||x.ph2?`<div style="display:flex;gap:8px;margin-top:8px">${fdImg(x.ph,'Sebelum')}${fdImg(x.ph2,'Sesudah')}</div>`:''}
 ${open&&!fdCan()?'<p class="sub">Menunggu follow up dari Leader ISS / admin.</p>':''}
 ${open&&fdCan()?`<div class="f" style="margin-top:8px"><label style="flex:1 1 220px">Nama petugas pelaksana *<input data-fdptg="${esc(x.id)}" value="${esc(FD.nm&&FD.nm[x.id]!=null?FD.nm[x.id]:x.ptg||'')}" placeholder="Tulis nama petugas"></label></div><p class="sub" data-fdkurang style="margin-top:6px">${fdKurang(x).length?'Lengkapi dulu: '+fdKurang(x).join(', '):''}</p>`:''}
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${open&&fdCan()?`${fdFp(x)&&!x.ph?'':`<label class="btn">${x.ph?'Ganti foto sebelum':'Foto sebelum *'}<input type="file" accept="image/*" data-fdph="b:${esc(x.id)}" hidden></label>`}<label class="btn">${x.ph2?'Ganti foto sesudah':'Foto sesudah *'}<input type="file" accept="image/*" data-fdph="${esc(x.id)}" hidden></label><button type="button" class="btn acc" data-fda="close" data-id="${esc(x.id)}" style="${fdKurang(x).length?'display:none':''}">Selesai</button>`:''}${adm?`<button type="button" class="btn sm" data-fda="del" data-id="${esc(x.id)}" style="color:var(--bad)">Hapus</button>`:''}</div></div>`}
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${open&&fdCan()?`<label class="btn">${x.ph2?'Ganti foto sesudah':'Foto sesudah *'}<input type="file" accept="image/*" data-fdph="${esc(x.id)}" hidden></label><button type="button" class="btn acc" data-fda="close" data-id="${esc(x.id)}" style="${fdKurang(x).length?'display:none':''}">Selesai</button>`:''}${adm?`<button type="button" class="btn sm" data-fda="del" data-id="${esc(x.id)}" style="color:var(--bad)">Hapus</button>`:''}</div></div>`}
 const fdRole=()=>isAdmin()?'admin':authed()=='leaderiss'?'leader':'petugas';
 V.fd=()=>{const role=fdRole(),adm=role=='admin',d=FD.d;
  const opt=(a,v)=>a.map(k=>`<option ${k==v?'selected':''}>${k}</option>`).join('');
@@ -3384,7 +3384,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset||{};
  if(d.fdph){const f=t.files[0];t.value='';if(!f)return;if(d.fdph!='new'&&!fdCan())return toast('Hanya Leader ISS atau admin yang bisa follow up');if(!GAS())return toast('Belum tersambung ke penyimpanan, foto belum bisa diunggah');
   try{toast('Mengunggah foto…',3000);const u0=URL.createObjectURL(f),u=await shrink(u0,1280,.72);URL.revokeObjectURL(u0);
    const r=await gas({action:'putPhoto',mime:'image/jpeg',name:'HKFinding_'+TODAY+'_'+Date.now()+'.jpg',data:u.split(',')[1]});PHC.set(r.id,u);
-   if(d.fdph=='new')FD.d.ph=r.id;else if(d.fdph.startsWith('b:')){const x=fdGet(d.fdph.slice(2));if(x){fdPut({...x,ph:r.id});save();saveW(()=>{})}}else{const x=fdGet(d.fdph);if(x){fdPut({...x,ph2:r.id});save();saveW(()=>{})}}fdRedraw();toast('Foto terunggah')}
+   if(d.fdph=='new')FD.d.ph=r.id;else{const x=fdGet(d.fdph);if(x){fdPut({...x,ph2:r.id});save();saveW(()=>{})}}fdRedraw();toast('Foto terunggah')}
   catch(er){toast('Gagal mengunggah foto: '+friendly(er).slice(0,60),4000)}}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fda]');if(!b)return;e.preventDefault();const a=b.dataset.fda,x=b.dataset.id&&fdGet(b.dataset.id);
  if(a=='more'){FD.n+=100;return fdRedraw()}
